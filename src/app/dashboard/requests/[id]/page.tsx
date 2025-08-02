@@ -17,11 +17,11 @@ import { cn } from "@/lib/utils";
 import type { ChangeRequestStatus } from "@/lib/types";
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
-    'Approved': 'bg-green-500',
-    'In Review': 'bg-blue-500',
-    'Rejected': 'bg-red-500',
-    'Pending': 'bg-yellow-500',
-    'Industrial Viability': 'bg-purple-500',
+    'Aprovada': 'bg-green-500',
+    'Em Análise': 'bg-blue-500',
+    'Rejeitada': 'bg-red-500',
+    'Pendente': 'bg-yellow-500',
+    'Viabilidade Industrial': 'bg-purple-500',
 }
 
 export default function RequestDetailPage({ params }: { params: { id: string } }) {
@@ -39,7 +39,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             <div className="flex justify-between items-start">
               <div>
                 <CardTitle className="text-2xl">{request.title}</CardTitle>
-                <CardDescription>Request ID: {request.id}</CardDescription>
+                <CardDescription>ID da Solicitação: {request.id}</CardDescription>
               </div>
               <Badge variant="secondary" className="flex items-center gap-2 text-base">
                 <span className={cn("h-3 w-3 rounded-full", statusColorMap[request.status])}></span>
@@ -49,12 +49,12 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
-              <h3 className="font-semibold mb-2">Justification</h3>
+              <h3 className="font-semibold mb-2">Justificativa</h3>
               <p className="text-muted-foreground">{request.justification}</p>
             </div>
             <Separator />
             <div>
-              <h3 className="font-semibold mb-2">Description</h3>
+              <h3 className="font-semibold mb-2">Descrição</h3>
               <p className="text-muted-foreground whitespace-pre-wrap">{request.description}</p>
             </div>
           </CardContent>
@@ -64,25 +64,25 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
         <Card>
           <CardHeader>
-            <CardTitle>Impact Assessments</CardTitle>
-            <CardDescription>Review of impacts from affected areas.</CardDescription>
+            <CardTitle>Avaliações de Impacto</CardTitle>
+            <CardDescription>Análise de impactos das áreas afetadas.</CardDescription>
           </CardHeader>
           <CardContent>
             {request.assessments.length > 0 ? (
                 <div className="space-y-4">
                 {request.assessments.map(assessment => (
                     <div key={assessment.id} className="p-4 border rounded-lg">
-                        <div className="font-bold">{assessment.area.name} Assessment</div>
-                        <div className="text-sm text-muted-foreground">by {assessment.user.name}</div>
+                        <div className="font-bold">Avaliação de {assessment.area.name}</div>
+                        <div className="text-sm text-muted-foreground">por {assessment.user.name}</div>
                         <Separator className="my-2"/>
-                        <p><span className="font-semibold">Impacts:</span> {assessment.impacts}</p>
-                        <p><span className="font-semibold">Mitigation:</span> {assessment.mitigation}</p>
-                        <p><span className="font-semibold">Deadline:</span> {new Date(assessment.deadline).toLocaleDateString()}</p>
+                        <p><span className="font-semibold">Impactos:</span> {assessment.impacts}</p>
+                        <p><span className="font-semibold">Mitigação:</span> {assessment.mitigation}</p>
+                        <p><span className="font-semibold">Prazo:</span> {new Date(assessment.deadline).toLocaleDateString()}</p>
                     </div>
                 ))}
                 </div>
             ) : (
-                <p className="text-muted-foreground">No impact assessments have been submitted yet.</p>
+                <p className="text-muted-foreground">Nenhuma avaliação de impacto foi enviada ainda.</p>
             )}
           </CardContent>
         </Card>
@@ -93,7 +93,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       <div className="lg:col-span-1 space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Details</CardTitle>
+            <CardTitle>Detalhes</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
             <div className="flex items-center gap-3">
@@ -108,7 +108,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             </div>
             <Separator />
             <div className="flex items-start justify-between">
-                <span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Submitted On</span>
+                <span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado em</span>
                 <span>{new Date(request.submittedDate).toLocaleString()}</span>
             </div>
           </CardContent>
@@ -116,7 +116,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
         <Card>
           <CardHeader>
-            <CardTitle>Impacted Areas</CardTitle>
+            <CardTitle>Áreas Impactadas</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
@@ -129,7 +129,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
         <Card>
           <CardHeader>
-            <CardTitle>Attachments</CardTitle>
+            <CardTitle>Anexos</CardTitle>
           </CardHeader>
           <CardContent>
             {request.attachments.length > 0 ? (
@@ -144,7 +144,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                 ))}
                 </ul>
             ) : (
-                <p className="text-muted-foreground text-sm">No attachments.</p>
+                <p className="text-muted-foreground text-sm">Sem anexos.</p>
             )}
           </CardContent>
         </Card>

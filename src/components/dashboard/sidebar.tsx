@@ -18,9 +18,9 @@ import {
 import { cn } from "@/lib/utils"
 
 const navItems = [
-    { href: "/dashboard", icon: Home, label: "Dashboard" },
-    { href: "/dashboard/requests", icon: FileText, label: "Change Requests" },
-    { href: "/dashboard/settings/areas", icon: Settings, label: "Settings" },
+    { href: "/dashboard", icon: Home, label: "Painel" },
+    { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ]
 
 export function Sidebar() {
@@ -71,10 +71,10 @@ export function Sidebar() {
                                 className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground md:h-8 md:w-8"
                             >
                                 <LogOut className="h-5 w-5" />
-                                <span className="sr-only">Logout</span>
+                                <span className="sr-only">Sair</span>
                             </Link>
                         </TooltipTrigger>
-                        <TooltipContent side="right">Logout</TooltipContent>
+                        <TooltipContent side="right">Sair</TooltipContent>
                     </Tooltip>
                 </nav>
             </TooltipProvider>

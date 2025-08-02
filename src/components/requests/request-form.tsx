@@ -32,11 +32,11 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const formSchema = z.object({
-  title: z.string().min(5, { message: "Title must be at least 5 characters." }),
-  justification: z.string().min(10, { message: "Justification must be at least 10 characters." }),
-  description: z.string().min(20, { message: "Description must be at least 20 characters." }),
+  title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
+  justification: z.string().min(10, { message: "A justificativa deve ter pelo menos 10 caracteres." }),
+  description: z.string().min(20, { message: "A descrição deve ter pelo menos 20 caracteres." }),
   impactedAreas: z.array(z.string()).refine((value) => value.some((item) => item), {
-    message: "You have to select at least one area.",
+    message: "Você deve selecionar pelo menos uma área.",
   }),
 })
 
@@ -63,8 +63,8 @@ export function RequestForm() {
     if (!title || !description || !justification || !reviewerArea) {
       toast({
         variant: "destructive",
-        title: "Missing Information",
-        description: "Please fill in Title, Justification, Description and select a Reviewer Area to generate a summary.",
+        title: "Informação Faltando",
+        description: "Por favor, preencha Título, Justificativa, Descrição e selecione uma Área do Revisor para gerar um resumo.",
       })
       return
     }
@@ -73,16 +73,16 @@ export function RequestForm() {
     setSummary("")
     try {
       const result = await summarizeChangeRequestForReviewer({
-        changeRequestDetails: `Title: ${title}\nJustification: ${justification}\nDescription: ${description}`,
+        changeRequestDetails: `Título: ${title}\nJustificativa: ${justification}\nDescrição: ${description}`,
         reviewerArea: reviewerArea,
       })
       setSummary(result.summary)
     } catch (error) {
-      console.error("AI Summary Error:", error)
+      console.error("Erro ao Gerar Resumo com IA:", error)
       toast({
         variant: "destructive",
-        title: "Error Generating Summary",
-        description: "Could not generate summary. Please try again.",
+        title: "Erro ao Gerar Resumo",
+        description: "Não foi possível gerar o resumo. Por favor, tente novamente.",
       })
     } finally {
       setIsGenerating(false)
@@ -94,8 +94,8 @@ export function RequestForm() {
     setTimeout(() => {
         console.log(values)
         toast({
-            title: "Request Submitted",
-            description: "Your change request has been successfully submitted for review.",
+            title: "Solicitação Enviada",
+            description: "Sua solicitação de mudança foi enviada com sucesso para análise.",
         })
         router.push("/dashboard/requests")
         setIsSubmitting(false)
@@ -110,9 +110,9 @@ export function RequestForm() {
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>Título</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Update Production Line Software" {...field} />
+                <Input placeholder="ex: Atualizar Software da Linha de Produção" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -123,9 +123,9 @@ export function RequestForm() {
           name="justification"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Justification</FormLabel>
+              <FormLabel>Justificativa</FormLabel>
               <FormControl>
-                <Textarea placeholder="Briefly explain why this change is necessary." {...field} />
+                <Textarea placeholder="Explique brevemente por que essa mudança é necessária." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -136,9 +136,9 @@ export function RequestForm() {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Full Description</FormLabel>
+              <FormLabel>Descrição Completa</FormLabel>
               <FormControl>
-                <Textarea rows={6} placeholder="Provide a detailed description of the change, including scope and objectives." {...field} />
+                <Textarea rows={6} placeholder="Forneça uma descrição detalhada da mudança, incluindo escopo e objetivos." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -150,8 +150,8 @@ export function RequestForm() {
           render={() => (
             <FormItem>
               <div className="mb-4">
-                <FormLabel className="text-base">Impacted Areas</FormLabel>
-                <FormDescription>Select all areas that will be affected by this change.</FormDescription>
+                <FormLabel className="text-base">Áreas Impactadas</FormLabel>
+                <FormDescription>Selecione todas as áreas que serão afetadas por esta mudança.</FormDescription>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {areas.map((item) => (
@@ -188,13 +188,13 @@ export function RequestForm() {
         />
 
         <FormItem>
-          <FormLabel>Document Attachments</FormLabel>
+          <FormLabel>Anexos de Documentos</FormLabel>
           <FormControl>
             <div className="flex items-center justify-center w-full">
                 <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
                     <div className="flex flex-col items-center justify-center pt-5 pb-6">
                         <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
                         <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
                     </div>
                     <input id="dropzone-file" type="file" className="hidden" />
@@ -207,20 +207,20 @@ export function RequestForm() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-xl">
               <Sparkles className="text-primary" />
-              AI-Powered Summary
+              Resumo com IA
             </CardTitle>
             <FormDescription>
-              Generate a summary of this change request tailored to a specific reviewer's area.
+              Gere um resumo desta solicitação de mudança adaptado à área de um revisor específico.
             </FormDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
-                    <FormLabel>Reviewer Area</FormLabel>
+                    <FormLabel>Área do Revisor</FormLabel>
                     <Select onValueChange={setReviewerArea} value={reviewerArea}>
                     <FormControl>
                         <SelectTrigger>
-                        <SelectValue placeholder="Select an area to tailor summary" />
+                        <SelectValue placeholder="Selecione uma área para adaptar o resumo" />
                         </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -235,16 +235,16 @@ export function RequestForm() {
                 <div className="md:self-end">
                     <Button type="button" onClick={handleGenerateSummary} disabled={isGenerating} className="w-full">
                         {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Generate Summary
+                        Gerar Resumo
                     </Button>
                 </div>
             </div>
             
-            {isGenerating && <div className="text-center p-4">Generating summary...</div>}
+            {isGenerating && <div className="text-center p-4">Gerando resumo...</div>}
             
             {summary && (
               <FormItem>
-                <FormLabel>Generated Summary for {reviewerArea}</FormLabel>
+                <FormLabel>Resumo Gerado para {reviewerArea}</FormLabel>
                 <Textarea readOnly value={summary} rows={5} className="bg-background" />
               </FormItem>
             )}
@@ -254,7 +254,7 @@ export function RequestForm() {
 
         <Button type="submit" size="lg" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Submit Request
+            Enviar Solicitação
         </Button>
       </form>
     </Form>

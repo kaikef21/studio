@@ -33,14 +33,25 @@ import { usePathname } from "next/navigation";
 import React from "react";
 
 const navItems = [
-    { href: "/dashboard", icon: Home, label: "Dashboard" },
-    { href: "/dashboard/requests", icon: FileText, label: "Change Requests" },
-    { href: "/dashboard/settings/areas", icon: Settings, label: "Settings" },
+    { href: "/dashboard", icon: Home, label: "Painel" },
+    { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ];
 
 export function Header() {
   const pathname = usePathname();
   const pathSegments = pathname.split("/").filter(Boolean);
+
+  const translateSegment = (segment: string) => {
+    switch (segment) {
+      case 'requests':
+        return 'solicitacoes';
+      case 'settings':
+        return 'configuracoes';
+      default:
+        return segment;
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -48,7 +59,7 @@ export function Header() {
         <SheetTrigger asChild>
           <Button size="icon" variant="outline" className="sm:hidden">
             <PanelLeft className="h-5 w-5" />
-            <span className="sr-only">Toggle Menu</span>
+            <span className="sr-only">Abrir Menu</span>
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="sm:max-w-xs">
@@ -74,7 +85,7 @@ export function Header() {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href="/dashboard">Dashboard</Link>
+              <Link href="/dashboard">Painel</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           {pathSegments.slice(1).map((segment, index) => (
@@ -82,11 +93,11 @@ export function Header() {
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 {index === pathSegments.length - 2 ? (
-                  <BreadcrumbPage className="capitalize">{segment}</BreadcrumbPage>
+                  <BreadcrumbPage className="capitalize">{translateSegment(segment)}</BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink asChild>
                     <Link href={`/${pathSegments.slice(0, index + 2).join("/")}`} className="capitalize">
-                      {segment.startsWith('CR-') ? segment : segment.replace('-', ' ')}
+                      {segment.startsWith('CR-') ? segment : translateSegment(segment).replace('-', ' ')}
                     </Link>
                   </BreadcrumbLink>
                 )}
@@ -100,7 +111,7 @@ export function Header() {
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Search..."
+          placeholder="Buscar..."
           className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
         />
       </div>
@@ -122,13 +133,13 @@ export function Header() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Settings</DropdownMenuItem>
-          <DropdownMenuItem>Support</DropdownMenuItem>
+          <DropdownMenuItem>Configurações</DropdownMenuItem>
+          <DropdownMenuItem>Suporte</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem>
-            <Link href="/">Logout</Link>
+            <Link href="/">Sair</Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
