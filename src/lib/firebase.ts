@@ -1,16 +1,17 @@
 // firebase.ts
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth, GoogleAuthProvider, OAuthProvider } from "firebase/auth";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
-// Configuração do Firebase para o projeto controle-mudancas---alvoar
+// Configuração do Firebase fornecida pelo usuário
 const firebaseConfig = {
   apiKey: "AIzaSyAfCtVPaALWSYpcgL25DCG09qqJyYtB8hQ",
   authDomain: "controle-mudancas---alvoar.firebaseapp.com",
   projectId: "controle-mudancas---alvoar",
-  storageBucket: "controle-mudancas---alvoar.appspot.com",
-  messagingSenderId: "1006593956239",
-  appId: "1:1006593956239:web:a296a1a89f7b1f31c2c366"
+  storageBucket: "controle-mudancas---alvoar.firebasestorage.app",
+  messagingSenderId: "945858675054",
+  appId: "1:945858675054:web:861f0fd98495389400417f",
+  measurementId: "G-PZ2QP91NX8"
 };
 
 // Inicializa o Firebase
@@ -23,11 +24,5 @@ export const auth = getAuth(app);
 // Provedor de autenticação do Google
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
-  prompt: "select_account",
-});
-
-// Provedor de autenticação da Microsoft
-export const microsoftProvider = new OAuthProvider('microsoft.com');
-microsoftProvider.setCustomParameters({
   prompt: "select_account",
 });
