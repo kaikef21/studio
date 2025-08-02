@@ -1,3 +1,6 @@
+
+"use client";
+
 import { getRequestById, users, areas } from "@/lib/data";
 import { notFound } from "next/navigation";
 import {
@@ -20,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useUserContext } from "@/context/user-context";
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
@@ -53,9 +57,10 @@ function ApprovalStage({ title, approvals }: { title: string, approvals: AreaApp
 }
 
 function AdminInitialReviewCard({ request }: { request: any }) {
+    const { currentUser } = useUserContext();
     // This component will only be shown for the Admin for requests awaiting initial review.
     // In a real app, we'd have role-based access control.
-    if (request.status !== 'Aguardando Revisão Inicial') {
+    if (request.status !== 'Aguardando Revisão Inicial' || currentUser?.id !== 'user-4') {
         return null;
     }
 
@@ -90,7 +95,10 @@ function AdminInitialReviewCard({ request }: { request: any }) {
 
 
 function DirectorApprovalCard({ approval }: { approval: any }) {
+    const { currentUser } = useUserContext();
     const allPreviousStepsApproved = approval.allPreviousStepsApproved;
+
+    const canDirectorApprove = currentUser?.areaId === 'area-8';
 
     return (
         <Card>
@@ -118,20 +126,26 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
                             Aguardando a aprovação de todas as etapas anteriores.
                         </div>
                     ) : (
-                        <div className="space-y-4">
-                            <div>
-                                <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório)</Label>
-                                <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
+                        canDirectorApprove ? (
+                            <div className="space-y-4">
+                                <div>
+                                    <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório)</Label>
+                                    <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
+                                </div>
+                                <div className="flex gap-4">
+                                    <Button variant="destructive" className="w-full">
+                                        <XCircle className="mr-2" /> Rejeitar
+                                    </Button>
+                                    <Button className="w-full bg-green-600 hover:bg-green-700">
+                                        <CheckCircle className="mr-2" /> Aprovar
+                                    </Button>
+                                </div>
                             </div>
-                            <div className="flex gap-4">
-                                <Button variant="destructive" className="w-full">
-                                    <XCircle className="mr-2" /> Rejeitar
-                                </Button>
-                                <Button className="w-full bg-green-600 hover:bg-green-700">
-                                    <CheckCircle className="mr-2" /> Aprovar
-                                </Button>
+                        ) : (
+                             <div className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
+                                Aguardando a aprovação da diretoria.
                             </div>
-                        </div>
+                        )
                     )}
                 </CardContent>
             )}

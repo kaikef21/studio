@@ -1,3 +1,4 @@
+
 "use client"
 
 import type { AreaApproval, ApprovalStatus } from "@/lib/types";
@@ -8,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { Label } from "../ui/label";
+import { useUserContext } from "@/context/user-context";
 
 const approvalStatusIcon: Record<ApprovalStatus, React.ReactElement> = {
     'Aprovado': <CheckCircle className="h-8 w-8 text-green-500" />,
@@ -22,14 +24,15 @@ const approvalStatusText: Record<ApprovalStatus, string> = {
 }
 
 export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
+    const { currentUser } = useUserContext();
 
-    // For now, we assume the logged in user is an Admin who can see everything,
-    // but not approve on behalf of an area.
-    // The `canApprove` logic will be implemented with real user authentication.
-    const canApprove = false; 
+    // The form is shown if the approval is pending AND the current user belongs to the area being approved.
+    // The Admin (user-4) can see everything but not approve on behalf of an area.
+    const canApprove = approval.status === 'Pendente' && currentUser?.areaId === approval.areaId && currentUser?.id !== 'user-4';
+
 
     // Render a view-only card if status is not pending, or if the user cannot approve.
-    if (approval.status !== 'Pendente' || !canApprove) {
+    if (!canApprove) {
         return (
             <div className="p-4 border rounded-lg flex items-start gap-4">
                 <div className="mt-1">

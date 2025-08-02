@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { users } from "@/lib/data";
 import { useTheme } from "next-themes";
+import { useUserContext } from "@/context/user-context";
 
 
 const navItems = [
@@ -60,6 +61,7 @@ const navItems = [
 export function Header() {
   const pathname = usePathname();
   const { setTheme, theme } = useTheme();
+  const { currentUser, setCurrentUser } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
   const translateSegment = (segment: string) => {
@@ -78,6 +80,14 @@ export function Header() {
         return segment;
     }
   };
+
+  const handleUserChange = (userId: string) => {
+    const user = users.find(u => u.id === userId);
+    if (user) {
+      setCurrentUser(user);
+    }
+  };
+
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -144,13 +154,11 @@ export function Header() {
 
       <div className="hidden md:flex items-center gap-2 text-sm font-medium">
         <Users className="h-5 w-5 text-muted-foreground" />
-        <Select defaultValue="user-4">
+        <Select value={currentUser?.id} onValueChange={handleUserChange}>
             <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Selecionar Perfil" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="user-4">Admin (Diana Prince)</SelectItem>
-                <DropdownMenuSeparator />
                 {users.map(user => (
                      <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
                 ))}
@@ -195,7 +203,7 @@ export function Header() {
             className="overflow-hidden rounded-full"
           >
             <Image
-              src="https://placehold.co/36x36"
+              src={currentUser?.avatarUrl || "https://placehold.co/36x36"}
               width={36}
               height={36}
               alt="Avatar"
