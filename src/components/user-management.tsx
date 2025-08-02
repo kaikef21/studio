@@ -36,7 +36,7 @@ export function UserManagement() {
                 id: `user-${Date.now()}`,
                 name: newUserName.trim(),
                 email: newUserEmail.trim(),
-                areaId: newUserAreaId || undefined,
+                areaId: newUserAreaId && newUserAreaId !== 'none' ? newUserAreaId : undefined,
                 avatarUrl: `https://placehold.co/100x100`,
             };
             setUsers([...users, newUser]);
@@ -110,7 +110,7 @@ export function UserManagement() {
                                             <SelectValue placeholder="Selecione a área" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">Nenhuma</SelectItem>
+                                            <SelectItem value="none">Nenhuma</SelectItem>
                                             {areas.map((area) => (
                                                 <SelectItem key={area.id} value={area.id}>
                                                 {area.name}
