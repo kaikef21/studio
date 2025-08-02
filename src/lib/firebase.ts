@@ -1,9 +1,8 @@
 
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
-// Your web app's Firebase configuration
+// Your web app's Firebase configuration, provided by the user.
 const firebaseConfig = {
   apiKey: "AIzaSyAfCtVPaALWSYpcgL25DCG09qqJyYtB8hQ",
   authDomain: "controle-mudancas---alvoar.firebaseapp.com",
@@ -18,7 +17,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 // Export the Firebase services you will use
-export const db = getFirestore(app);
+// We are not using Firestore (db) for now, but keeping the export pattern.
+export const db = {}; // Placeholder for now
 export const auth = getAuth(app);
 
 // Google Auth Provider
