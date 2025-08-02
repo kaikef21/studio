@@ -1,31 +1,33 @@
-// Import the functions you need from the SDKs you need
+// firebase.ts
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { getAuth, GoogleAuthProvider, OAuthProvider } from "firebase/auth";
 
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Configuração do Firebase para o projeto controle-mudancas---alvoar
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "project-945858675054.firebaseapp.com",
-  projectId: "project-945858675054",
-  storageBucket: "project-945858675054.appspot.com",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID",
+  apiKey: "AIzaSyAfCtVPaALWSYpcgL25DCG09qqJyYtB8hQ",
+  authDomain: "controle-mudancas---alvoar.firebaseapp.com",
+  projectId: "controle-mudancas---alvoar",
+  storageBucket: "controle-mudancas---alvoar.appspot.com",
+  messagingSenderId: "1006593956239",
+  appId: "1:1006593956239:web:a296a1a89f7b1f31c2c366"
 };
 
-// Initialize Firebase
+// Inicializa o Firebase
 const app = initializeApp(firebaseConfig);
 
-// Get a reference to the database service
+// Exporta os serviços do Firebase que você vai usar
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 
+// Provedor de autenticação do Google
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
-  // Prompt user to select an account.
-  prompt: 'select_account',
+  prompt: "select_account",
+});
+
+// Provedor de autenticação da Microsoft
+export const microsoftProvider = new OAuthProvider('microsoft.com');
+microsoftProvider.setCustomParameters({
+  prompt: "select_account",
 });
