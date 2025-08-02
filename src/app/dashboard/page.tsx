@@ -13,8 +13,8 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">Bem-vindo de volta! Aqui está um resumo das suas solicitações de mudança.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Painel de Controle</h1>
+          <p className="text-muted-foreground">Monitore e gerencie todas as solicitações de mudança.</p>
         </div>
         <Button asChild>
           <Link href="/dashboard/requests/new">

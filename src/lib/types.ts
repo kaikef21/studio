@@ -3,6 +3,7 @@ export type User = {
   name: string;
   email: string;
   avatarUrl: string;
+  areaId?: string;
 };
 
 export type AreaType = 'Viabilidade Industrial' | 'Comitê de Mudanças';

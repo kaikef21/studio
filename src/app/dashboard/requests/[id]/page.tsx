@@ -83,7 +83,7 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
                     ) : (
                         <div className="space-y-4">
                             <div>
-                                <Label htmlFor="director-comments">Impactos da Área (Obrigatório)</Label>
+                                <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório)</Label>
                                 <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
                             </div>
                             <div className="flex gap-4">
