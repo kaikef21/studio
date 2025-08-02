@@ -10,7 +10,7 @@ export type Area = {
   name: string;
 };
 
-export type ChangeRequestStatus = 'Pendente' | 'Em Análise' | 'Aprovada' | 'Rejeitada' | 'Viabilidade Industrial';
+export type ChangeRequestStatus = 'Pending' | 'In Review' | 'Approved' | 'Rejected' | 'Industrial Viability';
 
 export type RequestEvent = {
   id: string;
@@ -41,5 +41,5 @@ export type ChangeRequest = {
   attachments: { name: string; url: string }[];
   timeline: RequestEvent[];
   assessments: ImpactAssessment[];
-  approvals: { user: User, date: string, status: 'Aprovada' | 'Rejeitada' }[];
+  approvals: { user: User, date: string, status: 'Approved' | 'Rejected' }[];
 };

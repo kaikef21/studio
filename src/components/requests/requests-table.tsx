@@ -18,19 +18,19 @@ type RequestsTableProps = {
 };
 
 const statusVariantMap: Record<ChangeRequestStatus, "default" | "secondary" | "destructive" | "outline"> = {
-    'Aprovada': 'default',
-    'Em Análise': 'secondary',
-    'Rejeitada': 'destructive',
-    'Pendente': 'outline',
-    'Viabilidade Industrial': 'outline',
+    'Approved': 'default',
+    'In Review': 'secondary',
+    'Rejected': 'destructive',
+    'Pending': 'outline',
+    'Industrial Viability': 'outline',
 };
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
-    'Aprovada': 'bg-green-500',
-    'Em Análise': 'bg-blue-500',
-    'Rejeitada': 'bg-red-500',
-    'Pendente': 'bg-yellow-500',
-    'Viabilidade Industrial': 'bg-purple-500',
+    'Approved': 'bg-green-500',
+    'In Review': 'bg-blue-500',
+    'Rejected': 'bg-red-500',
+    'Pending': 'bg-yellow-500',
+    'Industrial Viability': 'bg-purple-500',
 }
 
 export function RequestsTable({ requests }: RequestsTableProps) {
@@ -46,10 +46,10 @@ export function RequestsTable({ requests }: RequestsTableProps) {
         <TableHeader>
           <TableRow>
             <TableHead className="w-[100px]">ID</TableHead>
-            <TableHead>Título</TableHead>
+            <TableHead>Title</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Enviado por</TableHead>
-            <TableHead className="text-right">Data</TableHead>
+            <TableHead>Submitted By</TableHead>
+            <TableHead className="text-right">Date</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

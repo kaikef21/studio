@@ -1,11 +1,11 @@
 'use server';
 
 /**
- * @fileOverview Resume uma solicitação de mudança para um revisor específico, enfatizando os impactos relevantes para sua área.
+ * @fileOverview Summarizes a change request for a specific reviewer, emphasizing impacts relevant to their area.
  *
- * - summarizeChangeRequestForReviewer - Uma função que resume a solicitação de mudança para um revisor.
- * - SummarizeChangeRequestForReviewerInput - O tipo de entrada para a função summarizeChangeRequestForReviewer.
- * - SummarizeChangeRequestForReviewerOutput - O tipo de retorno para a função summarizeChangeRequestForReviewer.
+ * - summarizeChangeRequestForReviewer - A function that summarizes the change request for a reviewer.
+ * - SummarizeChangeRequestForReviewerInput - The input type for the summarizeChangeRequestForReviewer function.
+ * - SummarizeChangeRequestForReviewerOutput - The return type for the summarizeChangeRequestForReviewer function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -14,10 +14,10 @@ import {z} from 'genkit';
 const SummarizeChangeRequestForReviewerInputSchema = z.object({
   changeRequestDetails: z
     .string()
-    .describe('Os detalhes completos da solicitação de mudança, incluindo todas as descrições, justificativas e áreas impactadas.'),
+    .describe('The full details of the change request, including all descriptions, justifications, and impacted areas.'),
   reviewerArea: z
     .string()
-    .describe('A área específica que o revisor é responsável por avaliar.'),
+    .describe('The specific area the reviewer is responsible for assessing.'),
 });
 export type SummarizeChangeRequestForReviewerInput = z.infer<
   typeof SummarizeChangeRequestForReviewerInputSchema
@@ -27,7 +27,7 @@ const SummarizeChangeRequestForReviewerOutputSchema = z.object({
   summary: z
     .string()
     .describe(
-      'Um resumo conciso da solicitação de mudança, destacando os impactos mais relevantes para a área do revisor.'
+      'A concise summary of the change request, highlighting the most relevant impacts for the reviewer\'s area.'
     ),
 });
 export type SummarizeChangeRequestForReviewerOutput = z.infer<
@@ -48,15 +48,15 @@ const summarizeChangeRequestForReviewerPrompt = ai.definePrompt({
   output: {
     schema: SummarizeChangeRequestForReviewerOutputSchema,
   },
-  prompt: `Você é um assistente de IA especializado em resumir solicitações de mudança para revisores.
+  prompt: `You are an AI assistant that specializes in summarizing change requests for reviewers.
 
-  Dados os detalhes de uma solicitação de mudança e a área de um revisor específico, sua tarefa é gerar um resumo conciso que destaque os impactos mais relevantes para a área desse revisor. O resumo deve permitir que o revisor entenda rapidamente os aspectos-chave da solicitação de mudança e otimize seu processo de revisão.
+  Given the details of a change request and a specific reviewer's area, your task is to generate a concise summary that highlights the most relevant impacts to that reviewer's area. The summary should allow the reviewer to quickly understand the key aspects of the change request and streamline their review process.
 
-  Detalhes da Solicitação de Mudança: {{{changeRequestDetails}}}
+  Change Request Details: {{{changeRequestDetails}}}
 
-  Área do Revisor: {{{reviewerArea}}}
+  Reviewer's Area: {{{reviewerArea}}}
 
-  Resumo:`,
+  Summary:`,
 });
 
 const summarizeChangeRequestForReviewerFlow = ai.defineFlow(

@@ -6,9 +6,9 @@ export default function NewRequestPage() {
     <div>
         <Card>
             <CardHeader>
-                <CardTitle className="text-2xl">Enviar Nova Solicitação de Mudança</CardTitle>
+                <CardTitle className="text-2xl">Submit New Change Request</CardTitle>
                 <CardDescription>
-                    Preencha o formulário abaixo para iniciar uma nova solicitação de mudança. Por favor, forneça o máximo de detalhes possível.
+                    Fill out the form below to initiate a new change request. Please provide as much detail as possible.
                 </CardDescription>
             </CardHeader>
             <CardContent>

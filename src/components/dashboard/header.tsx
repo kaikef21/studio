@@ -33,9 +33,9 @@ import { usePathname } from "next/navigation";
 import React from "react";
 
 const navItems = [
-    { href: "/dashboard", icon: Home, label: "Painel" },
-    { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
-    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
+    { href: "/dashboard", icon: Home, label: "Dashboard" },
+    { href: "/dashboard/requests", icon: FileText, label: "Change Requests" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Settings" },
 ];
 
 export function Header() {
@@ -45,9 +45,9 @@ export function Header() {
   const translateSegment = (segment: string) => {
     switch (segment) {
       case 'requests':
-        return 'solicitacoes';
+        return 'requests';
       case 'settings':
-        return 'configuracoes';
+        return 'settings';
       default:
         return segment;
     }
@@ -59,7 +59,7 @@ export function Header() {
         <SheetTrigger asChild>
           <Button size="icon" variant="outline" className="sm:hidden">
             <PanelLeft className="h-5 w-5" />
-            <span className="sr-only">Abrir Menu</span>
+            <span className="sr-only">Open Menu</span>
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="sm:max-w-xs">
@@ -69,7 +69,7 @@ export function Header() {
               className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
             >
               <AlvoarLogo className="h-6 w-6 transition-all group-hover:scale-110" />
-              <span className="sr-only">Controle de Mudanças</span>
+              <span className="sr-only">Change Control</span>
             </Link>
             {navItems.map((item) => (
                 <Link key={item.href} href={item.href} className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
@@ -85,7 +85,7 @@ export function Header() {
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link href="/dashboard">Painel</Link>
+              <Link href="/dashboard">Dashboard</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           {pathSegments.slice(1).map((segment, index) => (
@@ -111,7 +111,7 @@ export function Header() {
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Buscar..."
+          placeholder="Search..."
           className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
         />
       </div>
@@ -133,13 +133,13 @@ export function Header() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+          <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Configurações</DropdownMenuItem>
-          <DropdownMenuItem>Suporte</DropdownMenuItem>
+          <DropdownMenuItem>Settings</DropdownMenuItem>
+          <DropdownMenuItem>Support</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem>
-            <Link href="/">Sair</Link>
+            <Link href="/">Logout</Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

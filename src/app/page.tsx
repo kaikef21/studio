@@ -9,7 +9,7 @@ export default function Home() {
         <div className="flex flex-col items-center gap-3 mb-8">
             <AlvoarLogo className="h-20 w-auto" />
             <h1 className="text-4xl font-bold tracking-tight text-foreground font-headline">
-              Controle de Mudanças
+              Change Control
             </h1>
         </div>
         <LoginForm />

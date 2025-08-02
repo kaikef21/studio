@@ -17,8 +17,8 @@ export function RequestTimeline({ timeline }: RequestTimelineProps) {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Histórico de Alterações</CardTitle>
-                <CardDescription>Um registro de todas as atividades relacionadas a esta solicitação.</CardDescription>
+                <CardTitle>Change History</CardTitle>
+                <CardDescription>A log of all activity related to this request.</CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="relative pl-6">
