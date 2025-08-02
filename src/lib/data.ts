@@ -29,10 +29,14 @@ export const units: string[] = [
 
 export const changeRequests: ChangeRequest[] = [
   {
-    id: 'CR-001',
+    id: 'CM-001',
     title: 'Novo sistema de ventilação na Linha 2',
     justification: 'Melhorar a qualidade do ar e atender novas normas de segurança.',
-    description: 'Instalação de um novo sistema de exaustão e ventilação na Linha de Produção 2. A mudança visa reduzir a temperatura ambiente em 5°C e diminuir a concentração de partículas no ar em 90%.',
+    description: {
+      currentSituation: 'O sistema de ventilação atual é antigo e não atende aos novos requisitos de segurança e qualidade do ar, resultando em altas temperaturas e concentração de partículas.',
+      proposedChange: 'Instalação de um novo sistema de exaustão e ventilação, com filtros de alta eficiência e maior capacidade de vazão.',
+      objective: 'Reduzir a temperatura ambiente em 5°C, diminuir a concentração de partículas no ar em 90% e cumprir a norma NR-15.',
+    },
     submittedBy: users[0],
     submittedDate: '2023-10-26T10:00:00Z',
     status: 'Em Aprovação',
@@ -41,6 +45,7 @@ export const changeRequests: ChangeRequest[] = [
     attachments: [{ name: 'Especificacao_Tecnica.pdf', url: '#' }],
     timeline: [
       { id: 'event-1', user: users[0], action: 'Enviou a Solicitação de Mudança', date: '2023-10-26T10:00:00Z' },
+      { id: 'event-admin', user: users[3], action: 'Aprovou a revisão inicial', date: '2023-10-26T12:00:00Z', comment: 'Fluxo iniciado. Áreas de viabilidade notificadas.'},
       { id: 'event-2', user: users[1], action: 'Aprovou (Manufatura)', date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
     ],
     approvals: {
@@ -52,16 +57,19 @@ export const changeRequests: ChangeRequest[] = [
       committee: [],
       director: { status: 'Pendente' },
     },
-    postImplementationReview: { objectivesMet: 'Pendente' },
     type: 'Permanente',
     unit: 'Alvoar Itapetinga',
     deadline: '2023-11-10T23:59:59Z',
   },
   {
-    id: 'CR-002',
+    id: 'CM-002',
     title: 'Mudança de embalagem para produto "Leite Integral"',
     justification: 'Redução de custos com material em 10% e nova identidade visual.',
-    description: 'Adotar nova embalagem Tetra Pak para a linha de Leite Integral. A mudança não afeta o produto, mas requer ajustes na máquina empacotadora e atualização de todos os materiais de marketing.',
+    description: {
+        currentSituation: 'A embalagem atual utiliza um material com custo elevado e design desatualizado em comparação com a concorrência.',
+        proposedChange: 'Adotar nova embalagem Tetra Pak, mais leve e com design moderno. A mudança requer ajustes na máquina empacotadora e atualização de todos os materiais de marketing.',
+        objective: 'Reduzir o custo do material da embalagem em 10% por unidade e aumentar o apelo visual do produto no ponto de venda.'
+    },
     submittedBy: users[2],
     submittedDate: '2023-11-01T14:30:00Z',
     status: 'Aprovado',
@@ -70,6 +78,7 @@ export const changeRequests: ChangeRequest[] = [
     attachments: [{ name: 'Design_Nova_Embalagem.jpg', url: '#' }],
     timeline: [
       { id: 'event-3', user: users[2], action: 'Enviou a Solicitação de Mudança', date: '2023-11-01T14:30:00Z' },
+      { id: 'event-admin2', user: users[3], action: 'Aprovou a revisão inicial', date: '2023-11-01T15:00:00Z' },
       { id: 'event-4', user: users[3], action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       { id: 'event-5', user: users[1], action: 'Aprovou (Logística)', date: '2023-11-02T13:00:00Z' },
       { id: 'event-6', user: users[0], action: 'Aprovou (Controle de Qualidade)', date: '2023-11-03T10:00:00Z' },
@@ -84,19 +93,22 @@ export const changeRequests: ChangeRequest[] = [
       ],
       director: { status: 'Aprovado', user: users[3], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     },
-    postImplementationReview: { objectivesMet: 'Sim', comment: "Redução de custo de 11% alcançada.", user: users[2], date: '2024-01-15T11:00:00Z' },
     type: 'Temporária',
     unit: 'Alvoar Lagoa da Prata',
     deadline: '2023-11-04T23:59:59Z',
   },
   {
-    id: 'CR-003',
+    id: 'CM-003',
     title: 'Implementar Autenticação de Dois Fatores (2FA)',
     justification: 'Fortalecer a segurança dos sistemas internos contra acesso não autorizado.',
-    description: 'Lançamento do 2FA para todos os aplicativos internos. Isso afetará todos os funcionários e requer uma implementação em fases.',
+    description: {
+        currentSituation: 'O acesso aos sistemas internos é feito apenas com usuário e senha, o que representa um risco de segurança.',
+        proposedChange: 'Implementar a obrigatoriedade de um segundo fator de autenticação (via aplicativo ou SMS) para todos os logins em sistemas internos.',
+        objective: 'Aumentar a segurança das contas de usuário e proteger dados sensíveis da empresa contra acessos indevidos.'
+    },
     submittedBy: users[1],
     submittedDate: '2023-11-08T16:00:00Z',
-    status: 'Pendente',
+    status: 'Aguardando Revisão Inicial',
     workflow: 'Comitê de Mudanças',
     impactedAreaIds: ['area-6'],
     attachments: [],
@@ -110,15 +122,18 @@ export const changeRequests: ChangeRequest[] = [
       ],
       director: { status: 'Pendente' },
     },
-    postImplementationReview: { objectivesMet: 'Pendente' },
     type: 'Permanente',
     unit: 'Alvoar Morada Nova',
   },
 ];
 
-export const getRequestById = (id: string) => {
+export const getRequestById = (id: string): ChangeRequest | undefined => {
   const request = changeRequests.find(req => req.id === id);
   if (!request) return undefined;
+  
+  if (request.status === 'Aguardando Revisão Inicial') {
+    return request;
+  }
 
   // Garantir que as listas de aprovação estejam preenchidas com base nas áreas impactadas
   const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];

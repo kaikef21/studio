@@ -7,6 +7,7 @@ import {
   Settings,
   PanelLeft,
   Search,
+  Bell,
 } from "lucide-react";
 import { AppLogo } from "@/components/logo";
 import {
@@ -99,7 +100,7 @@ export function Header() {
                 ) : (
                   <BreadcrumbLink asChild>
                     <Link href={`/${pathSegments.slice(0, index + 2).join("/")}`} className="capitalize">
-                      {segment.startsWith('CR-') ? segment : translateSegment(segment).replace('-', ' ')}
+                      {segment.startsWith('CM-') ? segment : translateSegment(segment).replace('-', ' ')}
                     </Link>
                   </BreadcrumbLink>
                 )}
@@ -117,6 +118,34 @@ export function Header() {
           className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
         />
       </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" className="relative">
+            <Bell className="h-5 w-5" />
+            <span className="sr-only">Abrir notificações</span>
+             <span className="absolute -top-1 -right-1 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Notificações</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem>
+            <div className="flex flex-col">
+              <p className="font-medium">Nova solicitação CM-003</p>
+              <p className="text-xs text-muted-foreground">Enviada por Bob Williams</p>
+            </div>
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <div className="flex flex-col">
+              <p className="font-medium">CM-001 Aprovada</p>
+              <p className="text-xs text-muted-foreground">Aprovada pela Diretoria</p>
+            </div>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

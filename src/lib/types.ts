@@ -14,7 +14,7 @@ export type Area = {
   type: AreaType;
 };
 
-export type ChangeRequestStatus = 'Pendente' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
+export type ChangeRequestStatus = 'Aguardando Revisão Inicial' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
 
 export type RequestEvent = {
   id: string;
@@ -42,18 +42,17 @@ export type DirectorApproval = {
   comment?: string;
 }
 
-export type PostImplementationReview = {
-  objectivesMet: 'Sim' | 'Não' | 'Pendente';
-  comment?: string;
-  user?: User;
-  date?: string;
+export type ChangeRequestDescription = {
+  currentSituation: string;
+  proposedChange: string;
+  objective: string;
 }
 
 export type ChangeRequest = {
   id: string;
   title: string;
   justification: string;
-  description: string;
+  description: ChangeRequestDescription;
   submittedBy: User;
   submittedDate: string;
   status: ChangeRequestStatus;
@@ -66,7 +65,6 @@ export type ChangeRequest = {
     committee: AreaApproval[];
     director: DirectorApproval;
   };
-  postImplementationReview: PostImplementationReview;
   type: 'Permanente' | 'Temporária';
   deadline?: string;
   unit: string;

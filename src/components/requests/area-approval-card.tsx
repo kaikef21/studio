@@ -23,10 +23,12 @@ const approvalStatusText: Record<ApprovalStatus, string> = {
 
 export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
 
-    // For now, we assume a generic user. 
-    // This will be replaced by logic to check if the logged-in user belongs to this area.
+    // For now, we assume the logged in user is an Admin who can see everything,
+    // but not approve on behalf of an area.
+    // The `canApprove` logic will be implemented with real user authentication.
     const canApprove = false; 
 
+    // Render a view-only card if status is not pending, or if the user cannot approve.
     if (approval.status !== 'Pendente' || !canApprove) {
         return (
             <div className="p-4 border rounded-lg flex items-start gap-4">
@@ -58,6 +60,7 @@ export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
         )
     }
 
+    // Render the approval form card if the user can approve.
     return (
         <Card className="bg-muted/30">
             <CardHeader>

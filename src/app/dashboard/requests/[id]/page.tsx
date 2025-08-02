@@ -25,7 +25,7 @@ const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
     'Em Aprovação': 'bg-blue-500',
     'Rejeitado': 'bg-red-500',
-    'Pendente': 'bg-yellow-500',
+    'Aguardando Revisão Inicial': 'bg-gray-500',
 }
 
 const approvalStatusIcon: Record<ApprovalStatus, React.ReactElement> = {
@@ -51,6 +51,43 @@ function ApprovalStage({ title, approvals }: { title: string, approvals: AreaApp
         </Card>
     )
 }
+
+function AdminInitialReviewCard({ request }: { request: any }) {
+    // This component will only be shown for the Admin for requests awaiting initial review.
+    // In a real app, we'd have role-based access control.
+    if (request.status !== 'Aguardando Revisão Inicial') {
+        return null;
+    }
+
+    return (
+        <Card className="bg-yellow-50 border-yellow-200">
+            <CardHeader>
+                <CardTitle>Revisão Inicial do Administrador</CardTitle>
+                <CardDescription>A solicitação precisa ser aprovada para iniciar o fluxo de avaliação das áreas.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div>
+                    <Label htmlFor="admin-comments">Comentários (Opcional)</Label>
+                    <Textarea id="admin-comments" placeholder="Adicione comentários ou instruções para as áreas..." />
+                </div>
+                 <div>
+                    <Label>Prazo para Avaliação</Label>
+                    <p className="text-sm text-muted-foreground">Defina o prazo final para as áreas enviarem seus pareceres.</p>
+                    {/* Date picker would go here */}
+                </div>
+                <div className="flex gap-4">
+                    <Button variant="destructive" className="w-full">
+                        <XCircle className="mr-2" /> Rejeitar Solicitação
+                    </Button>
+                    <Button className="w-full bg-green-600 hover:bg-green-700">
+                        <CheckCircle className="mr-2" /> Iniciar Fluxo de Aprovação
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    )
+}
+
 
 function DirectorApprovalCard({ approval }: { approval: any }) {
     const allPreviousStepsApproved = approval.allPreviousStepsApproved;
@@ -103,53 +140,6 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
 }
 
 
-function PostImplementationReviewCard({ review }: { review: any }) {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Avaliação dos Resultados</CardTitle>
-                <CardDescription>Verificação se os objetivos da mudança foram alcançados.</CardDescription>
-            </CardHeader>
-            {review.objectivesMet !== 'Pendente' ? (
-                <CardContent>
-                     <div className="flex items-start gap-4 p-4 border rounded-lg">
-                        {review.objectivesMet === 'Sim' ? <CheckCircle className="h-5 w-5 text-green-500" /> : <XCircle className="h-5 w-5 text-red-500" />}
-                        <div className="flex-1">
-                            <div className="flex justify-between items-center">
-                                <span className="font-bold text-lg">Objetivos alcançados? {review.objectivesMet}</span>
-                                {review.user && <span className="text-sm text-muted-foreground">por {review.user.name} em {new Date(review.date).toLocaleDateString()}</span>}
-                            </div>
-                            {review.comment && <p className="mt-2 text-muted-foreground">{review.comment}</p>}
-                        </div>
-                    </div>
-                </CardContent>
-            ) : (
-                <CardContent className="space-y-4">
-                     <div>
-                        <Label>Os objetivos propostos foram alcançados?</Label>
-                         <RadioGroup className="flex gap-4 mt-2">
-                             <div className="flex items-center space-x-2">
-                                 <RadioGroupItem value="sim" id="sim" />
-                                 <Label htmlFor="sim">Sim</Label>
-                             </div>
-                             <div className="flex items-center space-x-2">
-                                 <RadioGroupItem value="nao" id="nao" />
-                                 <Label htmlFor="nao">Não</Label>
-                             </div>
-                         </RadioGroup>
-                    </div>
-                    <div>
-                        <Label htmlFor="review-comments">Comentários</Label>
-                        <Textarea id="review-comments" placeholder="Descreva os resultados observados..." />
-                    </div>
-                    <Button className="w-full">Salvar Avaliação</Button>
-                </CardContent>
-            )}
-        </Card>
-    );
-}
-
-
 export default function RequestDetailPage({ params }: { params: { id: string } }) {
   const request = getRequestById(params.id);
 
@@ -194,30 +184,42 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             </div>
             <Separator />
             <div>
-              <h3 className="font-semibold mb-2">Descrição</h3>
-              <p className="text-muted-foreground whitespace-pre-wrap">{request.description}</p>
+              <h3 className="font-semibold mb-2">Situação Atual</h3>
+              <p className="text-muted-foreground whitespace-pre-wrap">{request.description.currentSituation}</p>
+            </div>
+             <div>
+              <h3 className="font-semibold mb-2">Mudança Proposta</h3>
+              <p className="text-muted-foreground whitespace-pre-wrap">{request.description.proposedChange}</p>
+            </div>
+             <div>
+              <h3 className="font-semibold mb-2">Objetivo da Mudança</h3>
+              <p className="text-muted-foreground whitespace-pre-wrap">{request.description.objective}</p>
             </div>
           </CardContent>
         </Card>
-
-        <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={request.approvals.viability} />
         
-        {(!allViabilityApproved && request.workflow === 'Viabilidade Industrial') ? (
-             <Card>
-                <CardHeader>
-                    <CardTitle>Comitê de Mudanças</CardTitle>
-                </CardHeader>
-                 <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
-                    Aguardando a aprovação da etapa de Viabilidade Industrial.
-                </CardContent>
-            </Card>
-        ) : (
-             <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={request.approvals.committee} />
-        )}
-       
-        <DirectorApprovalCard approval={directorApprovalData} />
+        <AdminInitialReviewCard request={request} />
 
-        <PostImplementationReviewCard review={request.postImplementationReview} />
+        {request.status !== 'Aguardando Revisão Inicial' && (
+          <>
+            <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={request.approvals.viability} />
+            
+            {(!allViabilityApproved && request.workflow === 'Viabilidade Industrial') ? (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Comitê de Mudanças</CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
+                        Aguardando a aprovação da etapa de Viabilidade Industrial.
+                    </CardContent>
+                </Card>
+            ) : (
+                <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={request.approvals.committee} />
+            )}
+          
+            <DirectorApprovalCard approval={directorApprovalData} />
+          </>
+        )}
 
         <RequestTimeline timeline={request.timeline} />
       </div>

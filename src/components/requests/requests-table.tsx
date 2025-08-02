@@ -21,7 +21,7 @@ const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
     'Em Aprovação': 'bg-blue-500',
     'Rejeitado': 'bg-red-500',
-    'Pendente': 'bg-yellow-500',
+    'Aguardando Revisão Inicial': 'bg-gray-500',
 }
 
 export function RequestsTable({ requests }: RequestsTableProps) {

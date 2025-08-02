@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { summarizeChangeRequestForReviewer } from "@/ai/flows/summarize-change-request"
 import { useState } from "react"
-import { Loader2, Sparkles, Upload, CalendarIcon } from "lucide-react"
+import { Loader2, Sparkles, Upload } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -30,15 +30,13 @@ import {
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Calendar } from "@/components/ui/calendar"
-import { format } from "date-fns"
-import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
   justification: z.string().min(10, { message: "A justificativa deve ter pelo menos 10 caracteres." }),
-  description: z.string().min(20, { message: "A descrição deve ter pelo menos 20 caracteres." }),
+  currentSituation: z.string().min(10, { message: "A situação atual deve ser descrita." }),
+  proposedChange: z.string().min(10, { message: "A mudança proposta deve ser descrita." }),
+  objective: z.string().min(10, { message: "O objetivo deve ser descrito." }),
   workflow: z.enum(["Viabilidade Industrial", "Comitê de Mudanças"], {
     required_error: "Você precisa selecionar um tipo de fluxo."
   }),
@@ -46,7 +44,6 @@ const formSchema = z.object({
     required_error: "Você precisa selecionar o tipo de mudança."
   }),
   unit: z.string({ required_error: "Você deve selecionar uma unidade." }),
-  deadline: z.date().optional(),
 })
 
 export function RequestForm() {
@@ -62,17 +59,21 @@ export function RequestForm() {
     defaultValues: {
       title: "",
       justification: "",
-      description: "",
+      currentSituation: "",
+      proposedChange: "",
+      objective: "",
     },
   })
 
   async function handleGenerateSummary() {
-    const { title, description, justification } = form.getValues()
+    const { title, justification, currentSituation, proposedChange, objective } = form.getValues()
+    const description = `Situação Atual: ${currentSituation}\nMudança Proposta: ${proposedChange}\nObjetivo: ${objective}`;
+
     if (!title || !description || !justification || !reviewerArea) {
       toast({
         variant: "destructive",
         title: "Informação Faltando",
-        description: "Por favor, preencha Título, Justificativa, Descrição e selecione uma Área do Revisor para gerar um resumo.",
+        description: "Por favor, preencha todos os campos de descrição e selecione uma Área do Revisor para gerar um resumo.",
       })
       return
     }
@@ -103,7 +104,7 @@ export function RequestForm() {
         console.log(values)
         toast({
             title: "Solicitação Enviada",
-            description: "Sua solicitação de mudança foi enviada com sucesso para revisão.",
+            description: "Sua solicitação foi enviada para revisão inicial do administrador.",
         })
         router.push("/dashboard/requests")
         setIsSubmitting(false)
@@ -168,25 +169,52 @@ export function RequestForm() {
         />
         <FormField
           control={form.control}
-          name="description"
+          name="currentSituation"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Descrição Completa</FormLabel>
+              <FormLabel>Situação Atual</FormLabel>
               <FormControl>
-                <Textarea rows={6} placeholder="Forneça uma descrição detalhada da mudança, incluindo escopo e objetivos." {...field} />
+                <Textarea rows={4} placeholder="Descreva o processo ou sistema como ele funciona hoje." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="proposedChange"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Mudança Proposta</FormLabel>
+              <FormControl>
+                <Textarea rows={4} placeholder="Descreva em detalhes a mudança que está sendo proposta." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="objective"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Objetivo da Mudança</FormLabel>
+              <FormControl>
+                <Textarea rows={4} placeholder="Quais são os resultados e benefícios esperados com esta mudança?" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <FormField
             control={form.control}
             name="workflow"
             render={({ field }) => (
               <FormItem className="space-y-3">
                 <FormLabel>Fluxo de Trabalho</FormLabel>
+                 <FormDescription>Selecione o fluxo inicial para esta solicitação.</FormDescription>
                 <FormControl>
                   <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
                     <FormItem className="flex items-center space-x-3 space-y-0">
@@ -213,6 +241,7 @@ export function RequestForm() {
             render={({ field }) => (
               <FormItem className="space-y-3">
                 <FormLabel>Tipo de Mudança</FormLabel>
+                 <FormDescription>Indique se a mudança é permanente ou tem um prazo.</FormDescription>
                 <FormControl>
                   <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
                     <FormItem className="flex items-center space-x-3 space-y-0">
@@ -233,58 +262,7 @@ export function RequestForm() {
               </FormItem>
             )}
           />
-           <FormField
-              control={form.control}
-              name="deadline"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Prazo para Avaliação</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "PPP")
-                          ) : (
-                            <span>Escolha uma data</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) => date < new Date() }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormDescription>
-                    Prazo final para as áreas enviarem seus pareceres.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
         </div>
-
-        <FormItem>
-          <FormLabel>Impactos da Área (Obrigatório)</FormLabel>
-          <FormControl>
-            <Textarea rows={4} placeholder="Descreva os impactos, formas de mitigação e prazos para a sua área." />
-          </FormControl>
-           <FormMessage />
-        </FormItem>
-
 
         <FormItem>
           <FormLabel>Anexos de Documentos</FormLabel>
