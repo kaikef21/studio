@@ -11,11 +11,11 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "YOUR_API_KEY",
-  authDomain: "kaique-project-2d525.firebaseapp.com",
-  projectId: "kaique-project-2d525",
-  storageBucket: "kaique-project-2d525.appspot.com",
-  messagingSenderId: "1006593956239",
-  appId: "1:1006593956239:web:a296a1a89f7b1f31c2c366",
+  authDomain: "project-945858675054.firebaseapp.com",
+  projectId: "project-945858675054",
+  storageBucket: "project-945858675054.appspot.com",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID",
 };
 
 // Initialize Firebase

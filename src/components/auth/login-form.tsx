@@ -57,6 +57,9 @@ export function LoginForm() {
             description = "A janela de login foi fechada antes da autenticação ser concluída.";
             setIsLoading(false);
             return; // Don't show a toast for this
+        case 'auth/api-key-not-valid':
+            description = "A chave de API do Firebase não é válida. Verifique a configuração.";
+            break;
       }
 
       toast({
