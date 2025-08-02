@@ -1,22 +1,60 @@
 
 "use client";
 
-import React, { createContext, useState, useContext, ReactNode } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import type { User } from '@/lib/types';
 import { users } from '@/lib/data';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { useRouter, usePathname } from 'next/navigation';
 
 interface UserContextType {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
+  isLoading: boolean;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(users.find(u => u.id === 'user-4') || null); // Default to Admin
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+      if (firebaseUser) {
+        // User is signed in.
+        // Find the corresponding user in our data.ts file by email.
+        const appUser = users.find(u => u.email === firebaseUser.email);
+        setCurrentUser(appUser || null);
+      } else {
+        // User is signed out.
+        setCurrentUser(null);
+        // Redirect to login page if not already there.
+        if (!pathname.startsWith('/')) {
+            router.push('/');
+        }
+      }
+      setIsLoading(false);
+    });
+
+    // Cleanup subscription on unmount
+    return () => unsubscribe();
+  }, [router, pathname]);
+
+  // Render a loading state or null while checking auth status
+  if (isLoading) {
+    return (
+        <div className="flex h-screen w-full items-center justify-center">
+            <p>Carregando...</p>
+        </div>
+    );
+  }
 
   return (
-    <UserContext.Provider value={{ currentUser, setCurrentUser }}>
+    <UserContext.Provider value={{ currentUser, setCurrentUser, isLoading }}>
       {children}
     </UserContext.Provider>
   );

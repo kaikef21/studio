@@ -40,16 +40,11 @@ import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import React from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { users } from "@/lib/data";
 import { useTheme } from "next-themes";
 import { useUserContext } from "@/context/user-context";
+import { auth } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
 
 
 const navItems = [
@@ -60,8 +55,9 @@ const navItems = [
 
 export function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const { setTheme, theme } = useTheme();
-  const { currentUser, setCurrentUser } = useUserContext();
+  const { currentUser } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
   const translateSegment = (segment: string) => {
@@ -81,12 +77,10 @@ export function Header() {
     }
   };
 
-  const handleUserChange = (userId: string) => {
-    const user = users.find(u => u.id === userId);
-    if (user) {
-      setCurrentUser(user);
-    }
-  };
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/');
+  }
 
 
   return (
@@ -152,20 +146,6 @@ export function Header() {
         />
       </div>
 
-      <div className="hidden md:flex items-center gap-2 text-sm font-medium">
-        <Users className="h-5 w-5 text-muted-foreground" />
-        <Select value={currentUser?.id} onValueChange={handleUserChange}>
-            <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Selecionar Perfil" />
-            </SelectTrigger>
-            <SelectContent>
-                {users.map(user => (
-                     <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-      </div>
-
       <Button variant="outline" size="icon" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
           <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
           <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
@@ -218,7 +198,8 @@ export function Header() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+          <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
+          <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link href="/dashboard/settings/areas">
@@ -238,11 +219,9 @@ export function Header() {
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link href="/">
+          <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>Sair</span>
-            </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
