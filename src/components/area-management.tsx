@@ -33,38 +33,38 @@ export function AreaManagement() {
             <CardHeader>
                 <div className="flex justify-between items-center">
                     <div>
-                        <CardTitle>Registered Areas</CardTitle>
-                        <CardDescription>These are the areas available for selection in change requests.</CardDescription>
+                        <CardTitle>Áreas Registradas</CardTitle>
+                        <CardDescription>Estas são as áreas disponíveis para seleção nas solicitações de mudança.</CardDescription>
                     </div>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Add Area
+                                <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Área
                             </Button>
                         </DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
-                                <DialogTitle>Add New Area</DialogTitle>
+                                <DialogTitle>Adicionar Nova Área</DialogTitle>
                                 <DialogDescription>
-                                    Create a new area for impact assessment.
+                                    Crie uma nova área para avaliação de impacto.
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="name" className="text-right">
-                                        Name
+                                        Nome
                                     </Label>
                                     <Input
                                         id="name"
                                         value={newAreaName}
                                         onChange={(e) => setNewAreaName(e.target.value)}
                                         className="col-span-3"
-                                        placeholder="e.g., Human Resources"
+                                        placeholder="ex: Recursos Humanos"
                                     />
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button onClick={handleAddArea} type="submit">Save Area</Button>
+                                <Button onClick={handleAddArea} type="submit">Salvar Área</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -75,8 +75,8 @@ export function AreaManagement() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Area Name</TableHead>
-                                <TableHead className="w-[150px]">Area ID</TableHead>
+                                <TableHead>Nome da Área</TableHead>
+                                <TableHead className="w-[150px]">ID da Área</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>

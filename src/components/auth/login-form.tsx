@@ -20,8 +20,8 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 const formSchema = z.object({
-  email: z.string().email({ message: "Invalid email address." }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+  email: z.string().email({ message: "Endereço de e-mail inválido." }),
+  password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres." }),
 });
 
 export function LoginForm() {
@@ -43,8 +43,8 @@ export function LoginForm() {
     setTimeout(() => {
         // In a real app, you would handle success/error from an API
         toast({
-            title: "Login Successful",
-            description: "Welcome back! Redirecting to your dashboard.",
+            title: "Login bem-sucedido",
+            description: "Bem-vindo de volta! Redirecionando para o seu dashboard.",
         });
         router.push("/dashboard");
         setIsLoading(false);
@@ -54,8 +54,8 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm shadow-2xl">
       <CardHeader>
-        <CardTitle className="text-2xl font-bold">Welcome</CardTitle>
-        <CardDescription>Enter your credentials to access your account.</CardDescription>
+        <CardTitle className="text-2xl font-bold">Bem-vindo</CardTitle>
+        <CardDescription>Insira suas credenciais para acessar sua conta.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -67,7 +67,7 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="name@example.com" {...field} />
+                    <Input placeholder="nome@exemplo.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -78,7 +78,7 @@ export function LoginForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Senha</FormLabel>
                   <FormControl>
                     <Input type="password" placeholder="••••••••" {...field} />
                   </FormControl>
@@ -88,7 +88,7 @@ export function LoginForm() {
             />
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Sign In
+              Entrar
             </Button>
           </form>
         </Form>

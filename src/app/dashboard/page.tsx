@@ -14,47 +14,47 @@ export default function Dashboard() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">Welcome back! Here's a summary of your change requests.</p>
+          <p className="text-muted-foreground">Bem-vindo de volta! Aqui está um resumo das suas solicitações de mudança.</p>
         </div>
         <Button asChild>
           <Link href="/dashboard/requests/new">
             <PlusCircle className="mr-2 h-4 w-4" />
-            New Change Request
+            Nova Solicitação de Mudança
           </Link>
         </Button>
       </div>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard 
-          title="Total Requests"
+          title="Total de Solicitações"
           value={changeRequests.length.toString()}
-          description="All submitted change requests"
+          description="Todas as solicitações de mudança enviadas"
           Icon={Activity}
         />
         <StatCard 
-          title="Approved"
-          value={changeRequests.filter(r => r.status === 'Approved').length.toString()}
-          description="Successfully completed requests"
+          title="Aprovadas"
+          value={changeRequests.filter(r => r.status === 'Aprovado').length.toString()}
+          description="Solicitações concluídas com sucesso"
           Icon={CheckCircle2}
         />
         <StatCard 
-          title="In Review"
-          value={changeRequests.filter(r => r.status === 'In Review').length.toString()}
-          description="Requests currently under evaluation"
+          title="Em Revisão"
+          value={changeRequests.filter(r => r.status === 'Em Revisão').length.toString()}
+          description="Solicitações atualmente em avaliação"
           Icon={Hourglass}
         />
         <StatCard 
-          title="Pending"
-          value={changeRequests.filter(r => r.status === 'Pending').length.toString()}
-          description="Awaiting initial review"
+          title="Pendentes"
+          value={changeRequests.filter(r => r.status === 'Pendente').length.toString()}
+          description="Aguardando revisão inicial"
           Icon={AlertCircle}
         />
       </div>
 
       <Card>
         <CardHeader>
-            <CardTitle>Recent Change Requests</CardTitle>
-            <CardDescription>A list of the most recently updated change requests.</CardDescription>
+            <CardTitle>Solicitações de Mudança Recentes</CardTitle>
+            <CardDescription>Uma lista das solicitações de mudança atualizadas mais recentemente.</CardDescription>
         </CardHeader>
         <CardContent>
             <RequestsTable requests={recentRequests} />

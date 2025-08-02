@@ -10,21 +10,21 @@ export default function AllRequestsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Change Requests</h1>
-          <p className="text-muted-foreground">Manage and review all change requests.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Solicitações de Mudança</h1>
+          <p className="text-muted-foreground">Gerencie e revise todas as solicitações de mudança.</p>
         </div>
         <Button asChild>
           <Link href="/dashboard/requests/new">
             <PlusCircle className="mr-2 h-4 w-4" />
-            New Change Request
+            Nova Solicitação de Mudança
           </Link>
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>All Requests</CardTitle>
-          <CardDescription>Click on a request to view its details.</CardDescription>
+          <CardTitle>Todas as Solicitações</CardTitle>
+          <CardDescription>Clique em uma solicitação para ver seus detalhes.</CardDescription>
         </CardHeader>
         <CardContent>
           <RequestsTable requests={changeRequests} />

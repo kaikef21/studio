@@ -9,7 +9,7 @@ export default function Home() {
         <div className="flex flex-col items-center gap-3 mb-8">
             <AppLogo className="h-20 w-auto" />
             <h1 className="text-4xl font-bold tracking-tight text-foreground font-headline">
-              Change Control
+              Controle de Mudanças
             </h1>
         </div>
         <LoginForm />
