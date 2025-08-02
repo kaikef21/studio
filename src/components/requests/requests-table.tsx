@@ -62,7 +62,7 @@ export function RequestsTable({ requests }: RequestsTableProps) {
               </TableCell>
               <TableCell>{request.submittedBy.name}</TableCell>
               <TableCell className="text-right">
-                {new Date(request.submittedDate).toLocaleDateString()}
+                {new Date(request.submittedDate).toLocaleDateString('pt-BR')}
               </TableCell>
             </TableRow>
           ))}

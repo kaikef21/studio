@@ -246,7 +246,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             <Separator />
             <div className="flex items-start justify-between">
                 <span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span>
-                <span>{new Date(request.submittedDate).toLocaleString()}</span>
+                <span>{new Date(request.submittedDate).toLocaleString('pt-BR')}</span>
             </div>
           </CardContent>
         </Card>
