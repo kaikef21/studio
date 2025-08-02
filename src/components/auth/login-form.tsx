@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,6 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { auth } from "@/lib/firebase";
+import { signInWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Endereço de e-mail inválido." }),
@@ -37,18 +40,41 @@ export function LoginForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-        // In a real app, you would handle success/error from an API
-        toast({
-            title: "Login bem-sucedido",
-            description: "Bem-vindo de volta! Redirecionando para o seu dashboard.",
-        });
-        router.push("/dashboard");
-        setIsLoading(false);
-    }, 1500);
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: "Login bem-sucedido",
+        description: "Bem-vindo de volta! Redirecionando para o seu dashboard.",
+      });
+      router.push("/dashboard");
+    } catch (error: any) {
+      console.error("Erro no login:", error);
+      let description = "Ocorreu um erro desconhecido. Tente novamente.";
+
+      switch (error.code) {
+        case AuthErrorCodes.USER_DELETED:
+        case AuthErrorCodes.USER_NOT_FOUND:
+          description = "Nenhum usuário encontrado com este e-mail.";
+          break;
+        case AuthErrorCodes.INVALID_PASSWORD:
+        case AuthErrorCodes.INVALID_LOGIN_CREDENTIALS:
+          description = "Credenciais inválidas. Verifique seu e-mail e senha.";
+          break;
+        case AuthErrorCodes.TOO_MANY_ATTEMPTS_TRY_LATER:
+          description = "Acesso bloqueado temporariamente devido a muitas tentativas. Tente novamente mais tarde.";
+          break;
+      }
+      
+      toast({
+        variant: "destructive",
+        title: "Falha no Login",
+        description: description,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
