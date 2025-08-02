@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { users as initialUsers, areas } from "@/lib/data";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 export function UserManagement() {
     const [users, setUsers] = useState<User[]>(initialUsers);
@@ -47,15 +48,21 @@ export function UserManagement() {
     };
 
     const getAreaName = (areaId?: string) => {
-        if (!areaId) return 'N/A';
-        return areas.find(a => a.id === areaId)?.name || 'Desconhecida';
+        if (!areaId) return <Badge variant="outline">Nenhuma</Badge>;
+        const area = areas.find(a => a.id === areaId);
+        if (!area) return <Badge variant="destructive">Desconhecida</Badge>;
+        return <Badge variant={area.type === 'Viabilidade Industrial' ? 'secondary' : 'default'}>{area.name}</Badge>;
     }
 
     return (
         <Card>
-            <CardContent className="pt-6">
-                <div className="flex justify-end mb-4">
-                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <CardHeader>
+                 <div className="flex justify-between items-center">
+                    <div>
+                        <CardTitle>Usuários Registrados</CardTitle>
+                        <CardDescription>Cadastre e gerencie os usuários do sistema.</CardDescription>
+                    </div>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
                                 <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Usuário
@@ -103,6 +110,7 @@ export function UserManagement() {
                                             <SelectValue placeholder="Selecione a área" />
                                         </SelectTrigger>
                                         <SelectContent>
+                                            <SelectItem value="">Nenhuma</SelectItem>
                                             {areas.map((area) => (
                                                 <SelectItem key={area.id} value={area.id}>
                                                 {area.name}
@@ -118,6 +126,8 @@ export function UserManagement() {
                         </DialogContent>
                     </Dialog>
                 </div>
+            </CardHeader>
+            <CardContent>
                 <div className="border rounded-lg">
                     <Table>
                         <TableHeader>
@@ -132,7 +142,7 @@ export function UserManagement() {
                                 <TableRow key={user.id}>
                                     <TableCell className="font-medium">{user.name}</TableCell>
                                     <TableCell>{user.email}</TableCell>
-                                    <TableCell className="text-muted-foreground">{getAreaName(user.areaId)}</TableCell>
+                                    <TableCell>{getAreaName(user.areaId)}</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

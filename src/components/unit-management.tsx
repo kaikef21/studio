@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { units as initialUnits } from "@/lib/data";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -26,9 +26,13 @@ export function UnitManagement() {
 
     return (
         <Card>
-            <CardContent className="pt-6">
-                <div className="flex justify-end mb-4">
-                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <CardHeader>
+                 <div className="flex justify-between items-center">
+                    <div>
+                        <CardTitle>Unidades Registradas</CardTitle>
+                        <CardDescription>Estas são as sedes disponíveis para seleção nas solicitações.</CardDescription>
+                    </div>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
                                 <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Unidade
@@ -61,6 +65,8 @@ export function UnitManagement() {
                         </DialogContent>
                     </Dialog>
                 </div>
+            </CardHeader>
+            <CardContent>
                 <div className="border rounded-lg">
                     <Table>
                         <TableHeader>
