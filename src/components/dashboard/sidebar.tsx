@@ -3,12 +3,12 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
-  Beaker,
   Home,
   FileText,
   Settings,
   LogOut,
 } from "lucide-react"
+import { AlvoarLogo } from "@/components/logo";
 import {
   Tooltip,
   TooltipContent,
@@ -39,8 +39,8 @@ export function Sidebar() {
                         href="/dashboard"
                         className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
                     >
-                        <Beaker className="h-4 w-4 transition-all group-hover:scale-110" />
-                        <span className="sr-only">ChangeFlow</span>
+                        <AlvoarLogo className="h-5 w-5 transition-all group-hover:scale-110" />
+                        <span className="sr-only">Controle de Mudanças</span>
                     </Link>
 
                     {navItems.map((item) => (

@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'ChangeFlow',
+  title: 'Controle de Mudanças',
   description: 'Otimize seu processo de gerenciamento de solicitações de mudança.',
 };
 

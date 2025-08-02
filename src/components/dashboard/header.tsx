@@ -5,10 +5,10 @@ import {
   Home,
   FileText,
   Settings,
-  Beaker,
   PanelLeft,
   Search,
 } from "lucide-react";
+import { AlvoarLogo } from "@/components/logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,8 +68,8 @@ export function Header() {
               href="/dashboard"
               className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
             >
-              <Beaker className="h-5 w-5 transition-all group-hover:scale-110" />
-              <span className="sr-only">ChangeFlow</span>
+              <AlvoarLogo className="h-6 w-6 transition-all group-hover:scale-110" />
+              <span className="sr-only">Controle de Mudanças</span>
             </Link>
             {navItems.map((item) => (
                 <Link key={item.href} href={item.href} className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
