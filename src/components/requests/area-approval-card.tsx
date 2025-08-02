@@ -23,7 +23,11 @@ const approvalStatusText: Record<ApprovalStatus, string> = {
 
 export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
 
-    if (approval.status !== 'Pendente') {
+    // For now, we assume a generic user. 
+    // This will be replaced by logic to check if the logged-in user belongs to this area.
+    const canApprove = false; 
+
+    if (approval.status !== 'Pendente' || !canApprove) {
         return (
             <div className="p-4 border rounded-lg flex items-start gap-4">
                 <div className="mt-1">
@@ -58,7 +62,7 @@ export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
         <Card className="bg-muted/30">
             <CardHeader>
                 <CardTitle>{approval.areaName}</CardTitle>
-                <CardDescription>Aguardando parecer desta área.</CardDescription>
+                <CardDescription>Aguardando parecer da sua área.</CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
