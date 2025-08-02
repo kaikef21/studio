@@ -1,9 +1,9 @@
-// firebase.ts
+
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
-// Configuração do Firebase fornecida pelo usuário
+// Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyAfCtVPaALWSYpcgL25DCG09qqJyYtB8hQ",
   authDomain: "controle-mudancas---alvoar.firebaseapp.com",
@@ -14,14 +14,14 @@ const firebaseConfig = {
   measurementId: "G-PZ2QP91NX8"
 };
 
-// Inicializa o Firebase
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Exporta os serviços do Firebase que você vai usar
+// Export the Firebase services you will use
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 
-// Provedor de autenticação do Google
+// Google Auth Provider
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: "select_account",
