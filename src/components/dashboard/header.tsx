@@ -10,6 +10,9 @@ import {
   Search,
   Bell,
   Users,
+  Moon,
+  Sun,
+  LogOut,
 } from "lucide-react";
 import { AppLogo } from "@/components/logo";
 import {
@@ -19,6 +22,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent
 } from "@/components/ui/dropdown-menu";
 import {
   Breadcrumb,
@@ -42,6 +48,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { users } from "@/lib/data";
+import { useTheme } from "next-themes";
+
 
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
@@ -51,6 +59,7 @@ const navItems = [
 
 export function Header() {
   const pathname = usePathname();
+  const { setTheme, theme } = useTheme();
   const pathSegments = pathname.split("/").filter(Boolean);
 
   const translateSegment = (segment: string) => {
@@ -61,6 +70,10 @@ export function Header() {
         return 'configurações';
       case 'areas':
         return 'áreas';
+      case 'users':
+          return 'usuários';
+      case 'units':
+          return 'unidades'
       default:
         return segment;
     }
@@ -136,7 +149,7 @@ export function Header() {
                 <SelectValue placeholder="Selecionar Perfil" />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value="user-4">Admin (Diana)</SelectItem>
+                <SelectItem value="user-4">Admin (Diana Prince)</SelectItem>
                 <DropdownMenuSeparator />
                 {users.map(user => (
                      <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
@@ -194,11 +207,29 @@ export function Header() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>Configurações</DropdownMenuItem>
-          <DropdownMenuItem>Suporte</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/dashboard/settings/areas">
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Configurações</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              {theme === "light" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+              <span>Alternar Tema</span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem onClick={() => setTheme("light")}>Claro</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme("dark")}>Escuro</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme("system")}>Sistema</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>
-            <Link href="/">Sair</Link>
+          <DropdownMenuItem asChild>
+            <Link href="/">
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Sair</span>
+            </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

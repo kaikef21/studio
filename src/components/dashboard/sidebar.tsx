@@ -1,3 +1,4 @@
+
 "use client"
 
 import Link from "next/link"
@@ -7,6 +8,9 @@ import {
   FileText,
   Settings,
   LogOut,
+  Building,
+  Users,
+  Library,
 } from "lucide-react"
 import { AppLogo } from "@/components/logo";
 import {
@@ -20,7 +24,12 @@ import { cn } from "@/lib/utils"
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
-    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
+]
+
+const settingsItems = [
+    { href: "/dashboard/settings/areas", icon: Library, label: "Áreas" },
+    { href: "/dashboard/settings/units", icon: Building, label: "Unidades" },
+    { href: "/dashboard/settings/users", icon: Users, label: "Usuários" },
 ]
 
 export function Sidebar() {
@@ -28,8 +37,14 @@ export function Sidebar() {
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
-        return pathname.startsWith(href);
+        if (href.startsWith("/dashboard/settings")) {
+            return pathname.startsWith(href);
+        }
+        return pathname.startsWith(href) && !pathname.includes("/settings/");
     }
+    
+    const areSettingsActive = pathname.startsWith("/dashboard/settings");
+
   
     return (
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
@@ -62,6 +77,23 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
+                     <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Link
+                                href="/dashboard/settings/areas"
+                                className={cn(
+                                    "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
+                                    areSettingsActive
+                                    ? "bg-accent text-accent-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
+                                )}
+                            >
+                                <Settings className="h-5 w-5" />
+                                <span className="sr-only">Configurações</span>
+                            </Link>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">Configurações</TooltipContent>
+                    </Tooltip>
                 </nav>
                 <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
                     <Tooltip>
