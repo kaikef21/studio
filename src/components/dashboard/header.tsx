@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -8,6 +9,7 @@ import {
   PanelLeft,
   Search,
   Bell,
+  Users,
 } from "lucide-react";
 import { AppLogo } from "@/components/logo";
 import {
@@ -32,6 +34,14 @@ import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import React from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { users } from "@/lib/data";
 
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
@@ -118,6 +128,24 @@ export function Header() {
           className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
         />
       </div>
+
+      <div className="hidden md:flex items-center gap-2 text-sm font-medium">
+        <Users className="h-5 w-5 text-muted-foreground" />
+        <Select defaultValue="user-4">
+            <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Selecionar Perfil" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="user-4">Admin (Diana)</SelectItem>
+                <DropdownMenuSeparator />
+                {users.map(user => (
+                     <SelectItem key={user.id} value={user.id}>{user.name}</SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+      </div>
+
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="icon" className="relative">
