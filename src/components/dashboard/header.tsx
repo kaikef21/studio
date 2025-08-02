@@ -8,7 +8,7 @@ import {
   PanelLeft,
   Search,
 } from "lucide-react";
-import { AlvoarLogo } from "@/components/logo";
+import { AppLogo } from "@/components/logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,7 +68,7 @@ export function Header() {
               href="/dashboard"
               className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
             >
-              <AlvoarLogo className="h-6 w-6 transition-all group-hover:scale-110" />
+              <AppLogo className="h-6 w-6 transition-all group-hover:scale-110" />
               <span className="sr-only">Change Control</span>
             </Link>
             {navItems.map((item) => (
