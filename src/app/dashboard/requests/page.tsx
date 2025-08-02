@@ -24,7 +24,7 @@ export default function AllRequestsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Todas as Solicitações</CardTitle>
-          <CardDescription>Clique em uma solicitação para ver seus detalhes.</CardDescription>
+          <CardDescription>Clique em uma solicitação para ver seus detalhes e fluxo de aprovação.</CardDescription>
         </CardHeader>
         <CardContent>
           <RequestsTable requests={changeRequests} />

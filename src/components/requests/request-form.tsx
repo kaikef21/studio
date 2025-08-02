@@ -29,13 +29,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import type { Area } from "@/lib/types"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
   justification: z.string().min(10, { message: "A justificativa deve ter pelo menos 10 caracteres." }),
   description: z.string().min(20, { message: "A descrição deve ter pelo menos 20 caracteres." }),
-  impactedAreas: z.array(z.string()).refine((value) => value.some((item) => item), {
+  workflow: z.enum(["Viabilidade Industrial", "Comitê de Mudanças"], {
+    required_error: "Você precisa selecionar um tipo de fluxo."
+  }),
+  impactedAreaIds: z.array(z.string()).refine((value) => value.some((item) => item), {
     message: "Você deve selecionar pelo menos uma área.",
   }),
 })
@@ -54,9 +59,19 @@ export function RequestForm() {
       title: "",
       justification: "",
       description: "",
-      impactedAreas: [],
+      impactedAreaIds: [],
     },
   })
+
+  const selectedWorkflow = form.watch("workflow");
+
+  const filteredAreas = areas.filter(area => {
+    if (!selectedWorkflow) return true;
+    // We also include 'Comitê de Mudanças' areas in the 'Viabilidade Industrial' workflow 
+    // as they might be impacted, but their approval comes later.
+    return area.type === selectedWorkflow || area.type === 'Comitê de Mudanças';
+  })
+
 
   async function handleGenerateSummary() {
     const { title, description, justification } = form.getValues()
@@ -144,9 +159,48 @@ export function RequestForm() {
             </FormItem>
           )}
         />
+
         <FormField
           control={form.control}
-          name="impactedAreas"
+          name="workflow"
+          render={({ field }) => (
+            <FormItem className="space-y-3">
+              <FormLabel>Tipo de Fluxo de Trabalho</FormLabel>
+              <FormDescription>
+                Selecione o fluxo apropriado para esta solicitação de mudança.
+              </FormDescription>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  className="flex flex-col space-y-1"
+                >
+                  <FormItem className="flex items-center space-x-3 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="Viabilidade Industrial" />
+                    </FormControl>
+                    <FormLabel className="font-normal">
+                      Viabilidade Industrial - Para mudanças complexas que requerem análise técnica prévia.
+                    </FormLabel>
+                  </FormItem>
+                  <FormItem className="flex items-center space-x-3 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="Comitê de Mudanças" />
+                    </FormControl>
+                    <FormLabel className="font-normal">
+                      Comitê de Mudanças - Para mudanças padrão que seguem o fluxo de aprovação geral.
+                    </FormLabel>
+                  </FormItem>
+                </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={form.control}
+          name="impactedAreaIds"
           render={() => (
             <FormItem>
               <div className="mb-4">
@@ -154,11 +208,11 @@ export function RequestForm() {
                 <FormDescription>Selecione todas as áreas que serão afetadas por esta mudança.</FormDescription>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {areas.map((item) => (
+              {filteredAreas.map((item) => (
                 <FormField
                   key={item.id}
                   control={form.control}
-                  name="impactedAreas"
+                  name="impactedAreaIds"
                   render={({ field }) => {
                     return (
                       <FormItem
@@ -170,12 +224,15 @@ export function RequestForm() {
                             checked={field.value?.includes(item.id)}
                             onCheckedChange={(checked) => {
                               return checked
-                                ? field.onChange([...field.value, item.id])
+                                ? field.onChange([...(field.value || []), item.id])
                                 : field.onChange(field.value?.filter((value) => value !== item.id))
                             }}
                           />
                         </FormControl>
-                        <FormLabel className="font-normal">{item.name}</FormLabel>
+                        <div className="space-y-0.5">
+                          <FormLabel className="font-normal">{item.name}</FormLabel>
+                          <FormDescription className="text-xs">{item.type}</FormDescription>
+                        </div>
                       </FormItem>
                     )
                   }}

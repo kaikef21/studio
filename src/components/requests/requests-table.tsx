@@ -17,20 +17,11 @@ type RequestsTableProps = {
   requests: ChangeRequest[];
 };
 
-const statusVariantMap: Record<ChangeRequestStatus, "default" | "secondary" | "destructive" | "outline"> = {
-    'Aprovado': 'default',
-    'Em Revisão': 'secondary',
-    'Rejeitado': 'destructive',
-    'Pendente': 'outline',
-    'Viabilidade Industrial': 'outline',
-};
-
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
-    'Em Revisão': 'bg-blue-500',
+    'Em Aprovação': 'bg-blue-500',
     'Rejeitado': 'bg-red-500',
     'Pendente': 'bg-yellow-500',
-    'Viabilidade Industrial': 'bg-purple-500',
 }
 
 export function RequestsTable({ requests }: RequestsTableProps) {
@@ -48,6 +39,7 @@ export function RequestsTable({ requests }: RequestsTableProps) {
             <TableHead className="w-[100px]">ID</TableHead>
             <TableHead>Título</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Workflow</TableHead>
             <TableHead>Enviado Por</TableHead>
             <TableHead className="text-right">Data</TableHead>
           </TableRow>
@@ -58,9 +50,14 @@ export function RequestsTable({ requests }: RequestsTableProps) {
               <TableCell className="font-medium">{request.id}</TableCell>
               <TableCell>{request.title}</TableCell>
               <TableCell>
-                <Badge variant={statusVariantMap[request.status]} className="flex items-center gap-2 w-fit">
+                <Badge variant="secondary" className="flex items-center gap-2 w-fit">
                     <span className={cn("h-2 w-2 rounded-full", statusColorMap[request.status])}></span>
                     <span>{request.status}</span>
+                </Badge>
+              </TableCell>
+              <TableCell>
+                <Badge variant={request.workflow === 'Viabilidade Industrial' ? 'outline' : 'default'}>
+                  {request.workflow}
                 </Badge>
               </TableCell>
               <TableCell>{request.submittedBy.name}</TableCell>

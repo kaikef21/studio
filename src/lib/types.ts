@@ -5,12 +5,15 @@ export type User = {
   avatarUrl: string;
 };
 
+export type AreaType = 'Viabilidade Industrial' | 'Comitê de Mudanças';
+
 export type Area = {
   id: string;
   name: string;
+  type: AreaType;
 };
 
-export type ChangeRequestStatus = 'Pendente' | 'Em Revisão' | 'Aprovado' | 'Rejeitado' | 'Viabilidade Industrial';
+export type ChangeRequestStatus = 'Pendente' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
 
 export type RequestEvent = {
   id: string;
@@ -20,14 +23,30 @@ export type RequestEvent = {
   comment?: string;
 };
 
-export type ImpactAssessment = {
-    id: string;
-    area: Area;
-    user: User;
-    impacts: string;
-    mitigation: string;
-    deadline: string;
+export type ApprovalStatus = 'Pendente' | 'Aprovado' | 'Rejeitado';
+
+export type AreaApproval = {
+  areaId: string;
+  areaName: string;
+  status: ApprovalStatus;
+  user?: User;
+  date?: string;
+  comment?: string;
 };
+
+export type DirectorApproval = {
+  status: ApprovalStatus;
+  user?: User;
+  date?: string;
+  comment?: string;
+}
+
+export type PostImplementationReview = {
+  objectivesMet: 'Sim' | 'Não' | 'Pendente';
+  comment?: string;
+  user?: User;
+  date?: string;
+}
 
 export type ChangeRequest = {
   id: string;
@@ -37,9 +56,14 @@ export type ChangeRequest = {
   submittedBy: User;
   submittedDate: string;
   status: ChangeRequestStatus;
-  impactedAreas: Area[];
+  workflow: AreaType;
+  impactedAreaIds: string[];
   attachments: { name: string; url: string }[];
   timeline: RequestEvent[];
-  assessments: ImpactAssessment[];
-  approvals: { user: User, date: string, status: 'Aprovado' | 'Rejeitado' }[];
+  approvals: {
+    viability: AreaApproval[];
+    committee: AreaApproval[];
+    director: DirectorApproval;
+  };
+  postImplementationReview: PostImplementationReview;
 };

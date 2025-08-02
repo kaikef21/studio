@@ -38,8 +38,8 @@ export default function Dashboard() {
           Icon={CheckCircle2}
         />
         <StatCard 
-          title="Em Revisão"
-          value={changeRequests.filter(r => r.status === 'Em Revisão').length.toString()}
+          title="Em Aprovação"
+          value={changeRequests.filter(r => r.status === 'Em Aprovação').length.toString()}
           description="Solicitações atualmente em avaliação"
           Icon={Hourglass}
         />
