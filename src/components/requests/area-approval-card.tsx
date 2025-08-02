@@ -63,8 +63,8 @@ export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
             <CardContent>
                 <div className="space-y-4">
                     <div>
-                        <Label htmlFor={`comment-${approval.areaId}`}>Comentários (Opcional)</Label>
-                        <Textarea id={`comment-${approval.areaId}`} placeholder="Adicione comentários para apoiar sua decisão..." />
+                        <Label htmlFor={`comment-${approval.areaId}`}>Impactos da Área (Obrigatório)</Label>
+                        <Textarea id={`comment-${approval.areaId}`} placeholder="Descreva os impactos, formas de mitigação e prazos para a sua área." />
                     </div>
                     <div className="flex gap-4">
                         <Button variant="destructive" className="w-full">

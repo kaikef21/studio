@@ -66,4 +66,7 @@ export type ChangeRequest = {
     director: DirectorApproval;
   };
   postImplementationReview: PostImplementationReview;
+  type: 'Permanente' | 'Temporária';
+  deadline?: string;
+  unit: string;
 };

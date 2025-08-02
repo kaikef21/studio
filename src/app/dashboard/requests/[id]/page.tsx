@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare } from "lucide-react";
+import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -83,7 +83,7 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
                     ) : (
                         <div className="space-y-4">
                             <div>
-                                <Label htmlFor="director-comments">Comentários</Label>
+                                <Label htmlFor="director-comments">Impactos da Área (Obrigatório)</Label>
                                 <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
                             </div>
                             <div className="flex gap-4">
@@ -232,6 +232,14 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                 <span className="text-muted-foreground flex items-center gap-2"><GanttChartSquare className="h-4 w-4" /> Workflow</span>
                 <Badge variant={request.workflow === 'Viabilidade Industrial' ? 'outline' : 'default'}>{request.workflow}</Badge>
             </div>
+             <div className="flex items-start justify-between">
+                <span className="text-muted-foreground flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Tipo</span>
+                <Badge variant={request.type === 'Permanente' ? 'secondary' : 'destructive'}>{request.type}</Badge>
+            </div>
+             <div className="flex items-start justify-between">
+                <span className="text-muted-foreground flex items-center gap-2"><Building className="h-4 w-4" /> Unidade</span>
+                <span>{request.unit}</span>
+            </div>
             <Separator />
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10">
@@ -248,6 +256,12 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                 <span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span>
                 <span>{new Date(request.submittedDate).toLocaleString('pt-BR')}</span>
             </div>
+            {request.deadline && (
+                 <div className="flex items-start justify-between">
+                    <span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span>
+                    <span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span>
+                </div>
+            )}
           </CardContent>
         </Card>
 

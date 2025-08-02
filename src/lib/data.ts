@@ -18,6 +18,15 @@ export const areas: Area[] = [
   { id: 'area-8', name: 'Diretoria', type: 'Comitê de Mudanças' },
 ];
 
+export const units: string[] = [
+    'Alvoar Itapetinga',
+    'Alvoar Nossa Senhora da Glória',
+    'Alvoar Patrocinio',
+    'Alvoar Capela',
+    'Alvoar Morada Nova',
+    'Alvoar Lagoa da Prata',
+];
+
 export const changeRequests: ChangeRequest[] = [
   {
     id: 'CR-001',
@@ -44,6 +53,9 @@ export const changeRequests: ChangeRequest[] = [
       director: { status: 'Pendente' },
     },
     postImplementationReview: { objectivesMet: 'Pendente' },
+    type: 'Permanente',
+    unit: 'Alvoar Itapetinga',
+    deadline: '2023-11-10T23:59:59Z',
   },
   {
     id: 'CR-002',
@@ -73,6 +85,9 @@ export const changeRequests: ChangeRequest[] = [
       director: { status: 'Aprovado', user: users[3], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     },
     postImplementationReview: { objectivesMet: 'Sim', comment: "Redução de custo de 11% alcançada.", user: users[2], date: '2024-01-15T11:00:00Z' },
+    type: 'Temporária',
+    unit: 'Alvoar Lagoa da Prata',
+    deadline: '2023-11-04T23:59:59Z',
   },
   {
     id: 'CR-003',
@@ -96,6 +111,8 @@ export const changeRequests: ChangeRequest[] = [
       director: { status: 'Pendente' },
     },
     postImplementationReview: { objectivesMet: 'Pendente' },
+    type: 'Permanente',
+    unit: 'Alvoar Morada Nova',
   },
 ];
 

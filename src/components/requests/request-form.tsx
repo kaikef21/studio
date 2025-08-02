@@ -15,13 +15,12 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Checkbox } from "@/components/ui/checkbox"
-import { areas } from "@/lib/data"
+import { areas, units } from "@/lib/data"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { summarizeChangeRequestForReviewer } from "@/ai/flows/summarize-change-request"
 import { useState } from "react"
-import { Loader2, Sparkles, Upload } from "lucide-react"
+import { Loader2, Sparkles, Upload, CalendarIcon } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -31,7 +30,10 @@ import {
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import type { Area } from "@/lib/types"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Calendar } from "@/components/ui/calendar"
+import { format } from "date-fns"
+import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -40,9 +42,11 @@ const formSchema = z.object({
   workflow: z.enum(["Viabilidade Industrial", "Comitê de Mudanças"], {
     required_error: "Você precisa selecionar um tipo de fluxo."
   }),
-  impactedAreaIds: z.array(z.string()).refine((value) => value.some((item) => item), {
-    message: "Você deve selecionar pelo menos uma área.",
+  type: z.enum(["Permanente", "Temporária"], {
+    required_error: "Você precisa selecionar o tipo de mudança."
   }),
+  unit: z.string({ required_error: "Você deve selecionar uma unidade." }),
+  deadline: z.date().optional(),
 })
 
 export function RequestForm() {
@@ -59,19 +63,8 @@ export function RequestForm() {
       title: "",
       justification: "",
       description: "",
-      impactedAreaIds: [],
     },
   })
-
-  const selectedWorkflow = form.watch("workflow");
-
-  const filteredAreas = areas.filter(area => {
-    if (!selectedWorkflow) return true;
-    // We also include 'Comitê de Mudanças' areas in the 'Viabilidade Industrial' workflow 
-    // as they might be impacted, but their approval comes later.
-    return area.type === selectedWorkflow || area.type === 'Comitê de Mudanças';
-  })
-
 
   async function handleGenerateSummary() {
     const { title, description, justification } = form.getValues()
@@ -120,19 +113,46 @@ export function RequestForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <FormField
-          control={form.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Título</FormLabel>
-              <FormControl>
-                <Input placeholder="ex: Atualizar Software da Linha de Produção" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Título</FormLabel>
+                  <FormControl>
+                    <Input placeholder="ex: Atualizar Software da Linha de Produção" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="unit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Unidade</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione a unidade" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {units.map((unit) => (
+                        <SelectItem key={unit} value={unit}>
+                          {unit}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+        </div>
+        
         <FormField
           control={form.control}
           name="justification"
@@ -160,89 +180,111 @@ export function RequestForm() {
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="workflow"
-          render={({ field }) => (
-            <FormItem className="space-y-3">
-              <FormLabel>Tipo de Fluxo de Trabalho</FormLabel>
-              <FormDescription>
-                Selecione o fluxo apropriado para esta solicitação de mudança.
-              </FormDescription>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className="flex flex-col space-y-1"
-                >
-                  <FormItem className="flex items-center space-x-3 space-y-0">
-                    <FormControl>
-                      <RadioGroupItem value="Viabilidade Industrial" />
-                    </FormControl>
-                    <FormLabel className="font-normal">
-                      Viabilidade Industrial - Para mudanças complexas que requerem análise técnica prévia.
-                    </FormLabel>
-                  </FormItem>
-                  <FormItem className="flex items-center space-x-3 space-y-0">
-                    <FormControl>
-                      <RadioGroupItem value="Comitê de Mudanças" />
-                    </FormControl>
-                    <FormLabel className="font-normal">
-                      Comitê de Mudanças - Para mudanças padrão que seguem o fluxo de aprovação geral.
-                    </FormLabel>
-                  </FormItem>
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField
-          control={form.control}
-          name="impactedAreaIds"
-          render={() => (
-            <FormItem>
-              <div className="mb-4">
-                <FormLabel className="text-base">Áreas Impactadas</FormLabel>
-                <FormDescription>Selecione todas as áreas que serão afetadas por esta mudança.</FormDescription>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {filteredAreas.map((item) => (
-                <FormField
-                  key={item.id}
-                  control={form.control}
-                  name="impactedAreaIds"
-                  render={({ field }) => {
-                    return (
-                      <FormItem
-                        key={item.id}
-                        className="flex flex-row items-center space-x-3 space-y-0 rounded-md border p-4 shadow-sm"
-                      >
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value?.includes(item.id)}
-                            onCheckedChange={(checked) => {
-                              return checked
-                                ? field.onChange([...(field.value || []), item.id])
-                                : field.onChange(field.value?.filter((value) => value !== item.id))
-                            }}
-                          />
-                        </FormControl>
-                        <div className="space-y-0.5">
-                          <FormLabel className="font-normal">{item.name}</FormLabel>
-                          <FormDescription className="text-xs">{item.type}</FormDescription>
-                        </div>
-                      </FormItem>
-                    )
-                  }}
-                />
-              ))}
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <FormField
+            control={form.control}
+            name="workflow"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel>Fluxo de Trabalho</FormLabel>
+                <FormControl>
+                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="Viabilidade Industrial" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Viabilidade Industrial</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="Comitê de Mudanças" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Comitê de Mudanças</FormLabel>
+                    </FormItem>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="type"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel>Tipo de Mudança</FormLabel>
+                <FormControl>
+                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="Permanente" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Permanente</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="Temporária" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Temporária</FormLabel>
+                    </FormItem>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+              control={form.control}
+              name="deadline"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Prazo para Avaliação</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Escolha uma data</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) => date < new Date() }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormDescription>
+                    Prazo final para as áreas enviarem seus pareceres.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+        </div>
+
+        <FormItem>
+          <FormLabel>Impactos da Área (Obrigatório)</FormLabel>
+          <FormControl>
+            <Textarea rows={4} placeholder="Descreva os impactos, formas de mitigação e prazos para a sua área." />
+          </FormControl>
+           <FormMessage />
+        </FormItem>
+
 
         <FormItem>
           <FormLabel>Anexos de Documentos</FormLabel>

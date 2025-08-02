@@ -38,6 +38,7 @@ export function RequestsTable({ requests }: RequestsTableProps) {
           <TableRow>
             <TableHead className="w-[100px]">ID</TableHead>
             <TableHead>Título</TableHead>
+            <TableHead>Unidade</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Workflow</TableHead>
             <TableHead>Enviado Por</TableHead>
@@ -49,6 +50,7 @@ export function RequestsTable({ requests }: RequestsTableProps) {
             <TableRow key={request.id} onClick={() => handleRowClick(request.id)} className="cursor-pointer">
               <TableCell className="font-medium">{request.id}</TableCell>
               <TableCell>{request.title}</TableCell>
+              <TableCell>{request.unit}</TableCell>
               <TableCell>
                 <Badge variant="secondary" className="flex items-center gap-2 w-fit">
                     <span className={cn("h-2 w-2 rounded-full", statusColorMap[request.status])}></span>
