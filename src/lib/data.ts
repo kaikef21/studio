@@ -5,6 +5,7 @@ export const users: User[] = [
   { id: 'user-2', name: 'Bob Williams', email: 'bob@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-2' },
   { id: 'user-3', name: 'Charlie Brown', email: 'charlie@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-7' },
   { id: 'user-4', name: 'Diana Prince', email: 'diana@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-8' },
+  { id: 'user-5', name: 'Kaique', email: 'kaique@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-6' },
 ];
 
 export const areas: Area[] = [
