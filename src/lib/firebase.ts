@@ -9,7 +9,7 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "API_KEY",
+  apiKey: "YOUR_API_KEY",
   authDomain: "kaique-project-2d525.firebaseapp.com",
   projectId: "kaique-project-2d525",
   storageBucket: "kaique-project-2d525.appspot.com",
