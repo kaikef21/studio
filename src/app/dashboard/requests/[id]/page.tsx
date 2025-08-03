@@ -41,8 +41,10 @@ const approvalStatusIcon: Record<ApprovalStatus, React.ReactElement> = {
     'Pendente': <Clock className="h-5 w-5 text-yellow-500" />,
 }
 
-function ApprovalStage({ title, approvals }: { title: string, approvals: AreaApproval[] }) {
+function ApprovalStage({ title, approvals, onUpdate }: { title: string, approvals: AreaApproval[], onUpdate: (areaId: string, newStatus: ApprovalStatus, comment: string, areaType: 'viability' | 'committee') => void, }) {
     if (approvals.length === 0) return null;
+
+    const areaType = title === 'Aprovações de Viabilidade Industrial' ? 'viability' : 'committee';
 
     return (
         <Card>
@@ -51,7 +53,12 @@ function ApprovalStage({ title, approvals }: { title: string, approvals: AreaApp
             </CardHeader>
             <CardContent className="space-y-4">
                 {approvals.map(approval => (
-                    <AreaApprovalCard key={approval.areaId} approval={approval} />
+                    <AreaApprovalCard 
+                        key={approval.areaId} 
+                        approval={approval}
+                        onApprove={(comment) => onUpdate(approval.areaId, 'Aprovado', comment, areaType)}
+                        onReject={(comment) => onUpdate(approval.areaId, 'Rejeitado', comment, areaType)}
+                    />
                 ))}
             </CardContent>
         </Card>
@@ -74,6 +81,7 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
 
         const newTimelineEvent = {
             userId: currentUser.id,
+            user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
             action: newStatus === 'Em Aprovação' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
             date: new Date().toISOString(),
             comment: comments || (newStatus === 'Rejeitado' ? 'Rejeitado na revisão inicial pelo administrador.' : 'Fluxo de aprovação iniciado.'),
@@ -267,6 +275,80 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       }
   }
 
+  const handleAreaApprovalUpdate = async (
+    areaId: string, 
+    newStatus: ApprovalStatus, 
+    comment: string,
+    areaType: 'viability' | 'committee'
+  ) => {
+      if (!request || !currentUser) return;
+      
+      const area = areas.find(a => a.id === areaId);
+      if (!area) return;
+
+      const newApproval: AreaApproval = {
+          areaId,
+          areaName: area.name,
+          status: newStatus,
+          userId: currentUser.id,
+          user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
+          date: new Date().toISOString(),
+          comment: comment,
+      };
+
+      const newTimelineEvent = {
+          userId: currentUser.id,
+          user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
+          action: `${newStatus === 'Aprovado' ? 'Aprovou' : 'Rejeitou'} a avaliação da área ${area.name}`,
+          date: new Date().toISOString(),
+          comment: comment,
+      };
+
+      try {
+          const requestDocRef = doc(db, "changeRequests", request.id);
+          
+          // Construct the update object to avoid overwriting the whole array
+          const updateData: any = {
+              timeline: arrayUnion(newTimelineEvent)
+          };
+          updateData[`approvals.${areaType}`] = arrayUnion(newApproval);
+          
+          // If this rejection automatically rejects the whole request
+          if (newStatus === 'Rejeitado') {
+              updateData.status = 'Rejeitado';
+          }
+          
+          await updateDoc(requestDocRef, updateData);
+          
+          // Optimistically update the local state
+          setRequest(prev => {
+              if (!prev) return null;
+              
+              const updatedApprovals = { ...prev.approvals };
+              const existingIndex = updatedApprovals[areaType].findIndex(a => a.areaId === areaId);
+              if (existingIndex > -1) {
+                  updatedApprovals[areaType][existingIndex] = newApproval;
+              } else {
+                  updatedApprovals[areaType].push(newApproval);
+              }
+
+              return {
+                  ...prev,
+                  approvals: updatedApprovals,
+                  timeline: [...prev.timeline, newTimelineEvent],
+                  ...(newStatus === 'Rejeitado' && { status: 'Rejeitado' })
+              }
+          });
+
+          toast({ title: "Avaliação Registrada", description: `Sua decisão para a área ${area.name} foi salva.`});
+
+      } catch (error) {
+          console.error("Erro ao registrar avaliação da área: ", error);
+          toast({ variant: "destructive", title: "Erro", description: "Não foi possível salvar sua avaliação." });
+      }
+  }
+
+
   const fetchRequestData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -307,7 +389,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     fetchRequestData();
   }, [fetchRequestData]);
 
-  if (isLoading || !request || !submittedByUser || !editableRequestData && isEditing) {
+  if (isLoading || !request || !submittedByUser || (isEditing && !editableRequestData)) {
     return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   }
 
@@ -351,7 +433,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                 {isEditing ? (
                     <div className="space-y-1.5">
                         <Label htmlFor="title">Título</Label>
-                        <Input id="title" value={editableRequestData.title} onChange={(e) => handleInputChange('title', e.target.value)} className="text-2xl h-auto p-0 border-0 shadow-none focus-visible:ring-0" />
+                        <Input id="title" value={editableRequestData?.title} onChange={(e) => handleInputChange('title', e.target.value)} className="text-2xl h-auto p-0 border-0 shadow-none focus-visible:ring-0" />
                     </div>
                 ) : (
                     <CardTitle className="text-2xl">{request.title}</CardTitle>
@@ -376,20 +458,20 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                 <>
                   <div>
                     <Label htmlFor="justification">Justificativa</Label>
-                    <Textarea id="justification" value={editableRequestData.justification} onChange={(e) => handleInputChange('justification', e.target.value)} />
+                    <Textarea id="justification" value={editableRequestData?.justification} onChange={(e) => handleInputChange('justification', e.target.value)} />
                   </div>
                   <Separator />
                   <div>
                     <Label htmlFor="currentSituation">Situação Atual</Label>
-                    <Textarea id="currentSituation" value={editableRequestData.description.currentSituation} onChange={(e) => handleDescriptionChange('currentSituation', e.target.value)} />
+                    <Textarea id="currentSituation" value={editableRequestData?.description.currentSituation} onChange={(e) => handleDescriptionChange('currentSituation', e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="proposedChange">Mudança Proposta</Label>
-                    <Textarea id="proposedChange" value={editableRequestData.description.proposedChange} onChange={(e) => handleDescriptionChange('proposedChange', e.target.value)} />
+                    <Textarea id="proposedChange" value={editableRequestData?.description.proposedChange} onChange={(e) => handleDescriptionChange('proposedChange', e.target.value)} />
                   </div>
                   <div>
                     <Label htmlFor="objective">Objetivo da Mudança</Label>
-                    <Textarea id="objective" value={editableRequestData.description.objective} onChange={(e) => handleDescriptionChange('objective', e.target.value)} />
+                    <Textarea id="objective" value={editableRequestData?.description.objective} onChange={(e) => handleDescriptionChange('objective', e.target.value)} />
                   </div>
                 </>
             ) : (
@@ -417,11 +499,11 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
         {request.status !== 'Aguardando Revisão Inicial' && (
           <>
-            <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} />
+            <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} onUpdate={handleAreaApprovalUpdate} />
             {(!allViabilityApproved && request.workflow === 'Viabilidade Industrial') ? (
                 <Card><CardHeader><CardTitle>Comitê de Mudanças</CardTitle></CardHeader><CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">Aguardando a aprovação da etapa de Viabilidade Industrial.</CardContent></Card>
             ) : (
-                <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} />
+                <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} onUpdate={handleAreaApprovalUpdate} />
             )}
             <DirectorApprovalCard approval={directorApprovalData} />
           </>
@@ -465,6 +547,3 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     </div>
   );
 }
-
-
-    

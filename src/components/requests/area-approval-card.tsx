@@ -1,15 +1,17 @@
 
 "use client"
 
+import { useState } from "react";
 import type { AreaApproval, ApprovalStatus } from "@/lib/types";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { CheckCircle, XCircle, Clock, MessageSquare } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
+import { CheckCircle, XCircle, Clock, MessageSquare, Loader2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { Label } from "../ui/label";
 import { useUserContext } from "@/context/user-context";
+import { useToast } from "@/hooks/use-toast";
+
 
 const approvalStatusIcon: Record<ApprovalStatus, React.ReactElement> = {
     'Aprovado': <CheckCircle className="h-8 w-8 text-green-500" />,
@@ -23,13 +25,40 @@ const approvalStatusText: Record<ApprovalStatus, string> = {
     'Pendente': 'Aprovação Pendente',
 }
 
-export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
+interface AreaApprovalCardProps {
+    approval: AreaApproval;
+    onApprove: (comment: string) => void;
+    onReject: (comment: string) => void;
+}
+
+export function AreaApprovalCard({ approval, onApprove, onReject }: AreaApprovalCardProps) {
     const { currentUser } = useUserContext();
+    const { toast } = useToast();
+    const [comment, setComment] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     // The form is shown if the approval is pending AND the current user belongs to the area being approved.
-    // The Admin (user-4) can see everything but not approve on behalf of an area.
-    const canApprove = approval.status === 'Pendente' && currentUser?.areaId === approval.areaId && currentUser?.id !== 'user-4';
+    const canApprove = approval.status === 'Pendente' && currentUser?.areaId === approval.areaId;
 
+    const handleApproval = async () => {
+        if (!comment.trim()) {
+            toast({ variant: "destructive", title: "Comentário obrigatório", description: "Você deve fornecer uma análise de impacto para aprovar." });
+            return;
+        }
+        setIsSubmitting(true);
+        await onApprove(comment);
+        setIsSubmitting(false);
+    };
+
+    const handleRejection = async () => {
+        if (!comment.trim()) {
+            toast({ variant: "destructive", title: "Comentário obrigatório", description: "Você deve fornecer uma justificativa para rejeitar." });
+            return;
+        }
+        setIsSubmitting(true);
+        await onReject(comment);
+        setIsSubmitting(false);
+    }
 
     // Render a view-only card if status is not pending, or if the user cannot approve.
     if (!canApprove) {
@@ -73,15 +102,23 @@ export function AreaApprovalCard({ approval }: { approval: AreaApproval }) {
             <CardContent>
                 <div className="space-y-4">
                     <div>
-                        <Label htmlFor={`comment-${approval.areaId}`}>Impactos da Área (Obrigatório)</Label>
-                        <Textarea id={`comment-${approval.areaId}`} placeholder="Descreva os impactos, formas de mitigação e prazos para a sua área." />
+                        <Label htmlFor={`comment-${approval.areaId}`}>Análise de Impacto (Obrigatório)</Label>
+                        <Textarea 
+                            id={`comment-${approval.areaId}`} 
+                            placeholder="Descreva os impactos, formas de mitigação e prazos para a sua área." 
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            disabled={isSubmitting}
+                        />
                     </div>
                     <div className="flex gap-4">
-                        <Button variant="destructive" className="w-full">
-                            <XCircle className="mr-2" /> Rejeitar
+                        <Button variant="destructive" className="w-full" onClick={handleRejection} disabled={isSubmitting}>
+                            {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} 
+                            Rejeitar
                         </Button>
-                        <Button className="w-full bg-green-600 hover:bg-green-700">
-                            <CheckCircle className="mr-2" /> Aprovar
+                        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={handleApproval} disabled={isSubmitting}>
+                            {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} 
+                            Aprovar
                         </Button>
                     </div>
                 </div>
