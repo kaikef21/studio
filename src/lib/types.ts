@@ -23,6 +23,8 @@ export type Area = {
 
 export type ChangeRequestStatus = 'Aguardando Revisão Inicial' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
 
+export type ApprovalStatus = 'Pendente' | 'Aprovado' | 'Rejeitado';
+
 export type RequestEvent = {
   userId: string;
   user: { // Embed user info for easy display
@@ -32,9 +34,9 @@ export type RequestEvent = {
   action: string;
   date: string; // ISO 8601 string
   comment?: string;
+  status?: ApprovalStatus;
 };
 
-export type ApprovalStatus = 'Pendente' | 'Aprovado' | 'Rejeitado';
 
 export type AreaApproval = {
   areaId: string;
@@ -87,3 +89,5 @@ export type ChangeRequest = {
   deadline?: string;
   unit: string;
 };
+
+    

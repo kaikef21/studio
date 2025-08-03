@@ -6,12 +6,26 @@ import {
     CardTitle,
   } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import type { RequestEvent } from "@/lib/types";
-import { MessageSquare } from "lucide-react";
+import type { RequestEvent, ApprovalStatus } from "@/lib/types";
+import { MessageSquare, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Badge } from "../ui/badge";
+import { cn } from "@/lib/utils";
   
 type RequestTimelineProps = {
     timeline: RequestEvent[];
 };
+
+const statusIcon: Record<ApprovalStatus, React.ReactNode> = {
+    Aprovado: <CheckCircle className="h-4 w-4 text-green-500" />,
+    Rejeitado: <XCircle className="h-4 w-4 text-red-500" />,
+    Pendente: <Clock className="h-4 w-4 text-yellow-500" />,
+};
+
+const statusColor: Record<ApprovalStatus, string> = {
+    Aprovado: 'text-green-600 dark:text-green-400',
+    Rejeitado: 'text-red-600 dark:text-red-400',
+    Pendente: 'text-yellow-600 dark:text-yellow-400',
+}
   
 export function RequestTimeline({ timeline }: RequestTimelineProps) {
     if (!timeline) {
@@ -39,6 +53,12 @@ export function RequestTimeline({ timeline }: RequestTimelineProps) {
                                 <div className="flex items-center gap-2">
                                     <span className="font-semibold">{event.user?.name || 'Sistema'}</span>
                                     <span className="text-muted-foreground text-sm">{event.action}</span>
+                                    {event.status && (
+                                        <Badge variant="outline" className={cn("gap-1.5 pl-1.5", statusColor[event.status])}>
+                                            {statusIcon[event.status]}
+                                            {event.status}
+                                        </Badge>
+                                    )}
                                 </div>
                                 <div className="text-xs text-muted-foreground">
                                     {new Date(event.date).toLocaleString('pt-BR')}
@@ -57,3 +77,5 @@ export function RequestTimeline({ timeline }: RequestTimelineProps) {
         </Card>
     )
 }
+
+    

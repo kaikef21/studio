@@ -299,7 +299,8 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       const newTimelineEvent = {
           userId: currentUser.id,
           user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
-          action: `${newStatus === 'Aprovado' ? 'Aprovou' : 'Rejeitou'} a avaliação da área ${area.name}`,
+          action: `Avaliação da área ${area.name}`,
+          status: newStatus,
           date: new Date().toISOString(),
           comment: comment,
       };
@@ -547,3 +548,5 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     </div>
   );
 }
+
+    
