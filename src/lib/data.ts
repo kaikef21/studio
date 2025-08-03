@@ -2,8 +2,8 @@
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
-  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-sgi', unit: 'Alvoar Itapetinga' },
-  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Solicitante', 'Avaliador'], areaId: 'area-producao', unit: 'Alvoar Itapetinga' },
+  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-sgi-cm', unit: 'Alvoar Itapetinga' },
+  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Solicitante', 'Avaliador'], areaId: 'area-producao-cm', unit: 'Alvoar Itapetinga' },
   { id: 'user-7', name: 'Vinicius', email: 'vinicius@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['Diretor'], areaId: 'area-diretoria', unit: 'Alvoar Itapetinga' },
 ];
 
@@ -38,7 +38,7 @@ export const areas: Area[] = [
   { id: 'area-marketing-cm', name: 'Marketing', type: 'Comitê de Mudanças' },
   { id: 'area-captacao-cm', name: 'Captação e Fomento', type: 'Comitê de Mudanças' },
   { id: 'area-compras-cm', name: 'Compras', type: 'Comitê de Mudanças' },
-  { id: 'area-almoxarifados-cm', name: 'Almoxarifados', type: 'Comitê de Mudanças' },
+  { id: 'area-almoxarifados-cm', name: 'Almoxarifados (Peças, Material de Embalagem e Matéria-prima)', type: 'Comitê de Mudanças' },
   { id: 'area-armazenamento-cm', name: 'Armazenamento Geral (Produto Acabado)', type: 'Comitê de Mudanças' },
   { id: 'area-transporte-cm', name: 'Transporte e Distribuição (Produto Acabado)', type: 'Comitê de Mudanças' },
   { id: 'area-faturamento-cm', name: 'Faturamento', type: 'Comitê de Mudanças' },
@@ -72,21 +72,21 @@ export const changeRequests: ChangeRequest[] = [
       proposedChange: 'Instalação de um novo sistema de exaustão e ventilação, com filtros de alta eficiência e maior capacidade de vazão.',
       objective: 'Reduzir a temperatura ambiente em 5°C, diminuir a concentração de partículas no ar em 90% e cumprir a norma NR-15.',
     },
-    submittedBy: users[1],
+    submittedBy: users.find(u => u.email === 'leandroferreira@gmail.com')!,
     submittedDate: '2023-10-26T10:00:00Z',
     status: 'Em Aprovação',
     workflow: 'Viabilidade Industrial',
     impactedAreaIds: ['area-projetos-vi', 'area-producao-vi', 'area-sst-vi'],
     attachments: [{ name: 'Especificacao_Tecnica.pdf', url: '#' }],
     timeline: [
-      { id: 'event-1', user: users[0], action: 'Enviou a Solicitação de Mudança', date: '2023-10-26T10:00:00Z' },
-      { id: 'event-admin', user: users[0], action: 'Aprovou a revisão inicial', date: '2023-10-26T12:00:00Z', comment: 'Fluxo iniciado. Áreas de viabilidade notificadas.'},
-      { id: 'event-2', user: users[1], action: 'Aprovou (Produção)', date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
+      { id: 'event-1', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, action: 'Enviou a Solicitação de Mudança', date: '2023-10-26T10:00:00Z' },
+      { id: 'event-admin', user: users.find(u => u.email === 'kaiquepaula@alvoarlacteos.com.br')!, action: 'Aprovou a revisão inicial', date: '2023-10-26T12:00:00Z', comment: 'Fluxo iniciado. Áreas de viabilidade notificadas.'},
+      { id: 'event-2', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, action: 'Aprovou (Produção)', date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
     ],
     approvals: {
       viability: [
         { areaId: 'area-projetos-vi', areaName: 'Projetos Industriais', status: 'Pendente' },
-        { areaId: 'area-producao-vi', areaName: 'Produção', status: 'Aprovado', user: users[1], date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
+        { areaId: 'area-producao-vi', areaName: 'Produção', status: 'Aprovado', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
         { areaId: 'area-sst-vi', areaName: 'Saúde e Segurança do Trabalho', status: 'Pendente' },
       ],
       committee: [],
@@ -105,28 +105,28 @@ export const changeRequests: ChangeRequest[] = [
         proposedChange: 'Adotar nova embalagem Tetra Pak, mais leve e com design moderno. A mudança requer ajustes na máquina empacotadora e atualização de todos os materiais de marketing.',
         objective: 'Reduzir o custo do material da embalagem em 10% por unidade e aumentar o apelo visual do produto no ponto de venda.'
     },
-    submittedBy: users[1],
+    submittedBy: users.find(u => u.email === 'leandroferreira@gmail.com')!,
     submittedDate: '2023-11-01T14:30:00Z',
     status: 'Aprovado',
     workflow: 'Comitê de Mudanças',
     impactedAreaIds: ['area-pd-embalagens-cm', 'area-qualidade-cm', 'area-marketing-cm'],
     attachments: [{ name: 'Design_Nova_Embalagem.jpg', url: '#' }],
     timeline: [
-      { id: 'event-3', user: users[1], action: 'Enviou a Solicitação de Mudança', date: '2023-11-01T14:30:00Z' },
-      { id: 'event-admin2', user: users[0], action: 'Aprovou a revisão inicial', date: '2023-11-01T15:00:00Z' },
-      { id: 'event-4', user: users[1], action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
-      { id: 'event-5', user: users[1], action: 'Aprovou (P&D - Embalagens)', date: '2023-11-02T13:00:00Z' },
-      { id: 'event-6', user: users[0], action: 'Aprovou (Controle de Qualidade)', date: '2023-11-03T10:00:00Z' },
-      { id: 'event-7', user: users[2], action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
+      { id: 'event-3', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, action: 'Enviou a Solicitação de Mudança', date: '2023-11-01T14:30:00Z' },
+      { id: 'event-admin2', user: users.find(u => u.email === 'kaiquepaula@alvoarlacteos.com.br')!, action: 'Aprovou a revisão inicial', date: '2023-11-01T15:00:00Z' },
+      { id: 'event-4', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
+      { id: 'event-5', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, action: 'Aprovou (P&D - Embalagens)', date: '2023-11-02T13:00:00Z' },
+      { id: 'event-6', user: users.find(u => u.email === 'kaiquepaula@alvoarlacteos.com.br')!, action: 'Aprovou (Controle de Qualidade)', date: '2023-11-03T10:00:00Z' },
+      { id: 'event-7', user: users.find(u => u.email === 'vinicius@alvoarlacteos.com.br')!, action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     ],
     approvals: {
       viability: [],
       committee: [
-        { areaId: 'area-pd-embalagens-cm', areaName: 'P&D - Embalagens', status: 'Aprovado', user: users[1], date: '2023-11-02T13:00:00Z' },
-        { areaId: 'area-qualidade-cm', areaName: 'Controle de Qualidade', status: 'Aprovado', user: users[0], date: '2023-11-03T10:00:00Z' },
-        { areaId: 'area-marketing-cm', areaName: 'Marketing', status: 'Aprovado', user: users[1], date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
+        { areaId: 'area-pd-embalagens-cm', areaName: 'P&D - Embalagens', status: 'Aprovado', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, date: '2023-11-02T13:00:00Z' },
+        { areaId: 'area-qualidade-cm', areaName: 'Controle de Qualidade', status: 'Aprovado', user: users.find(u => u.email === 'kaiquepaula@alvoarlacteos.com.br')!, date: '2023-11-03T10:00:00Z' },
+        { areaId: 'area-marketing-cm', areaName: 'Marketing', status: 'Aprovado', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       ],
-      director: { status: 'Aprovado', user: users[2], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
+      director: { status: 'Aprovado', user: users.find(u => u.email === 'vinicius@alvoarlacteos.com.br')!, date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     },
     type: 'Temporária',
     unit: 'Alvoar Lagoa da Prata',
@@ -141,14 +141,14 @@ export const changeRequests: ChangeRequest[] = [
         proposedChange: 'Implementar a obrigatoriedade de um segundo fator de autenticação (via aplicativo ou SMS) para todos os logins em sistemas internos.',
         objective: 'Aumentar a segurança das contas de usuário e proteger dados sensíveis da empresa contra acessos indevidos.'
     },
-    submittedBy: users[1],
+    submittedBy: users.find(u => u.email === 'leandroferreira@gmail.com')!,
     submittedDate: '2023-11-08T16:00:00Z',
     status: 'Aguardando Revisão Inicial',
     workflow: 'Comitê de Mudanças',
     impactedAreaIds: ['area-ti-cm'],
     attachments: [],
     timeline: [
-        { id: 'event-8', user: users[1], action: 'Enviou a Solicitação de Mudança', date: '2023-11-08T16:00:00Z' },
+        { id: 'event-8', user: users.find(u => u.email === 'leandroferreira@gmail.com')!, action: 'Enviou a Solicitação de Mudança', date: '2023-11-08T16:00:00Z' },
     ],
     approvals: {
       viability: [],
@@ -195,3 +195,5 @@ export const getRequestById = (id: string): ChangeRequest | undefined => {
 
   return request;
 };
+
+    

@@ -80,6 +80,9 @@ export function UserManagement() {
 
 
             setUsers([...users, newUser]);
+            // Also update the master user list so other components can see it. This is a temporary solution for local data.
+            // In a real app, this data would be fetched from a database.
+            initialUsers.push(newUser); 
 
             toast({
                 title: "Usuário Criado com Sucesso!",
@@ -295,3 +298,5 @@ export function UserManagement() {
         </Card>
     );
 }
+
+    
