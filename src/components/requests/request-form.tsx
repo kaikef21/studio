@@ -195,7 +195,8 @@ export function RequestForm() {
              throw new Error("Não foi possível encontrar o perfil do usuário.");
         }
         const userData = userDoc.data() as User;
-
+        
+        // 1. Upload all attachments to Firebase Storage and get their URLs
         const attachmentUrls = await Promise.all(
             attachments.map(async (file) => {
                 const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
@@ -205,7 +206,8 @@ export function RequestForm() {
             })
         );
         
-        const newRequestData: Omit<ChangeRequest, 'id'> = {
+        // 2. Build the request data object *after* getting the URLs
+        const newRequestData = {
             title: values.title,
             justification: values.justification,
             description: {
@@ -214,8 +216,8 @@ export function RequestForm() {
                 objective: values.objective,
             },
             submittedById: currentUser.id,
-            submittedDate: new Date().toISOString(), // Use ISO string for consistency
-            status: 'Aguardando Revisão Inicial',
+            submittedDate: serverTimestamp(),
+            status: 'Aguardando Revisão Inicial' as const,
             attachments: attachmentUrls,
             timeline: [
               {
@@ -232,20 +234,16 @@ export function RequestForm() {
             approvals: { 
                 viability: [], 
                 committee: [], 
-                directors: DIRECTORATES.map(name => ({ directorateName: name, status: 'Pendente' })) 
+                directors: DIRECTORATES.map(name => ({ directorateName: name, status: 'Pendente' as const })) 
             },
             workflow: values.workflow,
             impactedAreaIds: values.impactedAreaIds,
             type: values.type,
             unit: values.unit,
         };
-        
-        const finalData = {
-          ...newRequestData,
-          submittedDate: serverTimestamp(), // Convert back to server timestamp for Firestore
-        }
 
-        await addDoc(collection(db, "changeRequests"), finalData);
+        // 3. Save the complete request object to Firestore
+        await addDoc(collection(db, "changeRequests"), newRequestData);
 
         toast({
             title: "Solicitação Enviada",
