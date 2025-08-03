@@ -610,7 +610,8 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     if(request.approvals.directors.length > 0) generateApprovalTable('Validação das Diretorias', request.approvals.directors);
     
     // Save the PDF
-    doc.save(`relatorio-sm-${request.id}.pdf`);
+    const sanitizedTitle = request.title.replace(/[\W_]+/g, "_").toLowerCase();
+    doc.save(`relatorio_${sanitizedTitle}.pdf`);
   };
 
 
