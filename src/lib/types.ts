@@ -1,5 +1,5 @@
 
-export type UserRole = 'SGI/Admin' | 'Diretor' | 'Avaliador' | 'Solicitante';
+export type UserRole = 'SGI/Admin' | 'Diretor' | 'Solicitante';
 
 export type User = {
   id: string;
