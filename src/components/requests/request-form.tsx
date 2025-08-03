@@ -205,7 +205,7 @@ export function RequestForm() {
             })
         );
         
-        const newRequestData = {
+        const newRequestData: Omit<ChangeRequest, 'id'> = {
             title: values.title,
             justification: values.justification,
             description: {
@@ -214,7 +214,7 @@ export function RequestForm() {
                 objective: values.objective,
             },
             submittedById: currentUser.id,
-            submittedDate: serverTimestamp(),
+            submittedDate: new Date().toISOString(), // Use ISO string for consistency
             status: 'Aguardando Revisão Inicial',
             attachments: attachmentUrls,
             timeline: [
@@ -240,7 +240,12 @@ export function RequestForm() {
             unit: values.unit,
         };
         
-        await addDoc(collection(db, "changeRequests"), newRequestData);
+        const finalData = {
+          ...newRequestData,
+          submittedDate: serverTimestamp(), // Convert back to server timestamp for Firestore
+        }
+
+        await addDoc(collection(db, "changeRequests"), finalData);
 
         toast({
             title: "Solicitação Enviada",
