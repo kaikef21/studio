@@ -31,7 +31,7 @@ export function UserManagement() {
     const [users, setUsers] = useState<User[]>(initialUsers);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isCreatingUser, setIsCreatingUser] = useState(false);
-    const { currentUser } = useUserContext();
+    const { currentUser, isLoading } = useUserContext();
     const { toast } = useToast();
 
     // State for the new user form
@@ -130,6 +130,10 @@ export function UserManagement() {
         const area = areas.find(a => a.id === areaId);
         if (!area) return <Badge variant="destructive">Desconhecida</Badge>;
         return <Badge variant={area.type === 'Viabilidade Industrial' ? 'secondary' : 'default'}>{area.name}</Badge>;
+    }
+
+    if (isLoading) {
+        return <Card><CardHeader><CardTitle>Carregando...</CardTitle></CardHeader></Card>;
     }
 
     return (
