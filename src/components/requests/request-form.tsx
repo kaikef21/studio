@@ -189,7 +189,6 @@ export function RequestForm() {
     }
 
     try {
-        // Fetch the full user profile to get name/avatar for the timeline
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
         const userData = userDoc.data() as User;
@@ -198,17 +197,15 @@ export function RequestForm() {
             throw new Error("Não foi possível encontrar o perfil do usuário.");
         }
 
-        // 1. Upload attachments to Firebase Storage
         const attachmentUrls = await Promise.all(
             attachments.map(async (file) => {
                 const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
-                const snapshot = await uploadBytes(storageRef, file);
-                const downloadURL = await getDownloadURL(snapshot.ref);
+                await uploadBytes(storageRef, file);
+                const downloadURL = await getDownloadURL(storageRef);
                 return { name: file.name, url: downloadURL };
             })
         );
         
-        // 2. Prepare request data to be saved in Firestore
         const newRequest = {
             ...values,
             description: {
@@ -223,7 +220,7 @@ export function RequestForm() {
             timeline: [
               {
                 userId: currentUser.id,
-                user: { // Embed user info for easy display
+                user: {
                     name: userData.name,
                     avatarUrl: userData.avatarUrl
                 },
@@ -239,14 +236,9 @@ export function RequestForm() {
             },
         };
 
-        // Remove redundant fields that were nested
-        delete (newRequest as any).currentSituation;
-        delete (newRequest as any).proposedChange;
-        delete (newRequest as any).objective;
+        const { currentSituation, proposedChange, objective, ...restOfRequest } = newRequest as any;
 
-
-        // 3. Save new request to Firestore
-        await addDoc(collection(db, "changeRequests"), newRequest);
+        await addDoc(collection(db, "changeRequests"), restOfRequest);
 
         toast({
             title: "Solicitação Enviada",
