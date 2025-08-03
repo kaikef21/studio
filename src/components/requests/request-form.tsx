@@ -180,20 +180,16 @@ export function RequestForm() {
     setAttachments(prev => prev.filter(file => file.name !== fileName));
   }
   
-  const uploadFileAndGetURL = (file: File) => {
-    return new Promise<{ name: string; url: string }>((resolve, reject) => {
+  const uploadFileAndGetURL = (file: File): Promise<{ name: string; url: string }> => {
+    return new Promise((resolve, reject) => {
       const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
       const uploadTask = uploadBytesResumable(storageRef, file);
   
       uploadTask.on(
         "state_changed",
-        snapshot => {
-          // Optional: handle progress
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          console.log(`Upload is ${progress}% done`);
-        },
-        error => {
-          console.error("Upload failed:", error);
+        null, // We can add a progress handler here if needed
+        (error) => {
+          console.error("Falha no upload:", error);
           reject(error);
         },
         async () => {
@@ -201,7 +197,7 @@ export function RequestForm() {
             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
             resolve({ name: file.name, url: downloadURL });
           } catch (error) {
-             reject(error)
+            reject(error);
           }
         }
       );
@@ -222,11 +218,8 @@ export function RequestForm() {
       if (!userDoc.exists()) throw new Error("Perfil do usuário não encontrado.");
       const userData = userDoc.data() as User;
   
-      let uploadedAttachments: { name: string; url: string }[] = [];
-      if (attachments.length > 0) {
-        const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
-        uploadedAttachments = await Promise.all(uploadPromises);
-      }
+      const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
+      const uploadedAttachments = await Promise.all(uploadPromises);
   
       const newRequestData: Omit<ChangeRequest, "id"> = {
         title: values.title,
@@ -512,3 +505,5 @@ export function RequestForm() {
     </Form>
   )
 }
+ 
+    
