@@ -1,3 +1,4 @@
+
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -20,7 +21,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { summarizeChangeRequestForReviewer } from "@/ai/flows/summarize-change-request"
 import { useState } from "react"
-import { Loader2, Sparkles, Upload } from "lucide-react"
+import { Loader2, Sparkles, Upload, File as FileIcon, X } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -53,6 +54,7 @@ export function RequestForm() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [reviewerArea, setReviewerArea] = useState("")
   const [summary, setSummary] = useState("")
+  const [attachments, setAttachments] = useState<File[]>([])
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -98,15 +100,29 @@ export function RequestForm() {
     }
   }
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      const newFiles = Array.from(event.target.files)
+      setAttachments(prev => [...prev, ...newFiles]);
+    }
+  }
+
+  const removeAttachment = (fileName: string) => {
+    setAttachments(prev => prev.filter(file => file.name !== fileName));
+  }
+
   function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true)
+    // TODO: Upload files to Firebase Storage and get URLs
+    console.log("Files to upload:", attachments);
+    console.log("Form values:", values)
+    
     setTimeout(() => {
-        console.log(values)
         toast({
             title: "Solicitação Enviada",
             description: "Sua solicitação foi enviada para revisão inicial do administrador.",
         })
-        router.push("/dashboard/requests")
+        router.push("/dashboard") // Redirect to dashboard after submission
         setIsSubmitting(false)
     }, 1500)
   }
@@ -274,10 +290,28 @@ export function RequestForm() {
                         <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
                         <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
                     </div>
-                    <input id="dropzone-file" type="file" className="hidden" />
+                    <input id="dropzone-file" type="file" className="hidden" multiple onChange={handleFileChange} />
                 </label>
             </div>
           </FormControl>
+           {attachments.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm font-medium">Arquivos selecionados:</p>
+              <ul className="space-y-2">
+                {attachments.map(file => (
+                  <li key={file.name} className="flex items-center justify-between p-2 border rounded-lg bg-muted/50">
+                    <div className="flex items-center gap-2">
+                      <FileIcon className="h-5 w-5 text-muted-foreground" />
+                      <span className="text-sm">{file.name}</span>
+                    </div>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removeAttachment(file.name)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </FormItem>
 
         <Card className="bg-muted/50">
