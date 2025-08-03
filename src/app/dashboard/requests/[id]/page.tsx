@@ -134,10 +134,24 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
 }
 
 
-function DirectorApprovalCard({ approval }: { approval: any }) {
+function DirectorApprovalCard({ approval, onUpdate }: { approval: any, onUpdate: (status: ApprovalStatus, comment: string) => void }) {
     const { currentUser } = useUserContext();
+    const { toast } = useToast();
+    const [comment, setComment] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    
     const allPreviousStepsApproved = approval.allPreviousStepsApproved;
     const canDirectorApprove = currentUser?.roles.includes('Diretor');
+
+    const handleDecision = async (status: ApprovalStatus) => {
+        if (status !== 'Aprovado' && !comment.trim()) {
+            toast({ variant: "destructive", title: "Comentário obrigatório", description: "A justificativa é obrigatória para rejeitar."});
+            return;
+        }
+        setIsSubmitting(true);
+        await onUpdate(status, comment);
+        setIsSubmitting(false);
+    }
 
     return (
         <Card>
@@ -167,11 +181,23 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
                     ) : (
                         canDirectorApprove ? (
                             <div className="space-y-4">
-                                <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório)</Label>
-                                <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
+                                <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório para rejeição)</Label>
+                                <Textarea 
+                                  id="director-comments" 
+                                  placeholder="Adicione os comentários da diretoria..." 
+                                  value={comment}
+                                  onChange={(e) => setComment(e.target.value)}
+                                  disabled={isSubmitting}
+                                />
                                 <div className="flex gap-4">
-                                    <Button variant="destructive" className="w-full"><XCircle className="mr-2" /> Rejeitar</Button>
-                                    <Button className="w-full bg-green-600 hover:bg-green-700"><CheckCircle className="mr-2" /> Aprovar</Button>
+                                    <Button variant="destructive" className="w-full" onClick={() => handleDecision('Rejeitado')} disabled={isSubmitting}>
+                                        {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} 
+                                        Rejeitar
+                                    </Button>
+                                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleDecision('Aprovado')} disabled={isSubmitting}>
+                                        {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} 
+                                        Aprovar
+                                    </Button>
                                 </div>
                             </div>
                         ) : (
@@ -308,11 +334,13 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       try {
           const requestDocRef = doc(db, "changeRequests", request.id);
           
-          // Construct the update object to avoid overwriting the whole array
+          const existingApprovals = (request.approvals[areaType] || []).filter(a => a.areaId !== areaId);
+          const updatedApprovals = [...existingApprovals, newApproval];
+
           const updateData: any = {
-              timeline: arrayUnion(newTimelineEvent)
+              timeline: arrayUnion(newTimelineEvent),
+              [`approvals.${areaType}`]: updatedApprovals
           };
-          updateData[`approvals.${areaType}`] = arrayUnion(newApproval);
           
           // If this rejection automatically rejects the whole request
           if (newStatus === 'Rejeitado') {
@@ -325,17 +353,12 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           setRequest(prev => {
               if (!prev) return null;
               
-              const updatedApprovals = { ...prev.approvals };
-              const existingIndex = updatedApprovals[areaType].findIndex(a => a.areaId === areaId);
-              if (existingIndex > -1) {
-                  updatedApprovals[areaType][existingIndex] = newApproval;
-              } else {
-                  updatedApprovals[areaType].push(newApproval);
-              }
+              const updatedRequestApprovals = { ...prev.approvals };
+              updatedRequestApprovals[areaType] = updatedApprovals;
 
               return {
                   ...prev,
-                  approvals: updatedApprovals,
+                  approvals: updatedRequestApprovals,
                   timeline: [...prev.timeline, newTimelineEvent],
                   ...(newStatus === 'Rejeitado' && { status: 'Rejeitado' })
               }
@@ -348,6 +371,57 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           toast({ variant: "destructive", title: "Erro", description: "Não foi possível salvar sua avaliação." });
       }
   }
+
+    const handleDirectorApprovalUpdate = async (
+        newStatus: ApprovalStatus,
+        comment: string
+    ) => {
+        if (!request || !currentUser) return;
+
+        const finalStatus = newStatus === 'Aprovado' ? 'Aprovado' : 'Rejeitado';
+
+        const newDirectorApproval = {
+            status: newStatus,
+            userId: currentUser.id,
+            user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
+            date: new Date().toISOString(),
+            comment: comment || (newStatus === 'Aprovado' ? 'Aprovado pela diretoria.' : ''),
+        };
+
+        const newTimelineEvent = {
+            userId: currentUser.id,
+            user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
+            action: `Validação da Diretoria`,
+            status: newStatus,
+            date: new Date().toISOString(),
+            comment: comment,
+        };
+
+        try {
+            const requestDocRef = doc(db, "changeRequests", request.id);
+            await updateDoc(requestDocRef, {
+                status: finalStatus,
+                'approvals.director': newDirectorApproval,
+                timeline: arrayUnion(newTimelineEvent),
+            });
+
+            setRequest(prev => {
+                if (!prev) return null;
+                return {
+                    ...prev,
+                    status: finalStatus,
+                    approvals: { ...prev.approvals, director: newDirectorApproval },
+                    timeline: [...prev.timeline, newTimelineEvent]
+                }
+            });
+
+            toast({ title: "Decisão Registrada", description: `A solicitação foi oficialmente ${finalStatus.toLowerCase()}.` });
+
+        } catch (error) {
+            console.error("Erro ao registrar aprovação da diretoria:", error);
+            toast({ variant: "destructive", title: "Erro", description: "Não foi possível registrar a decisão da diretoria." });
+        }
+    };
 
 
   const fetchRequestData = useCallback(async () => {
@@ -405,7 +479,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       .filter(area => area.type === type)
       .map(area => {
         const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
-        const existing = request.approvals[approvalType]?.find(app => app.areaId === area.id);
+        const existing = (request.approvals[approvalType] || []).find(app => app.areaId === area.id);
         return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
       });
   }
@@ -413,12 +487,12 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   const viabilityApprovals = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaType('Viabilidade Industrial') : [];
   const committeeApprovals = getApprovalsForAreaType('Comitê de Mudanças');
 
-  const allViabilityApproved = viabilityApprovals.length > 0 && viabilityApprovals.every(a => a.status === 'Aprovado');
-  const allCommitteeApproved = committeeApprovals.length > 0 && committeeApprovals.every(a => a.status === 'Aprovado');
-
+  const allViabilityApproved = viabilityApprovals.every(a => a.status === 'Aprovado');
+  const allCommitteeApproved = committeeApprovals.every(a => a.status === 'Aprovado');
+  
   let allPreviousStepsApproved = false;
   if (request.workflow === 'Viabilidade Industrial') {
-      allPreviousStepsApproved = allViabilityApproved && allCommitteeApproved;
+      allPreviousStepsApproved = viabilityApprovals.length > 0 ? (allViabilityApproved && allCommitteeApproved) : allCommitteeApproved;
   } else {
       allPreviousStepsApproved = allCommitteeApproved;
   }
@@ -503,7 +577,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           <div className="space-y-6">
             <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} onUpdate={handleAreaApprovalUpdate} />
             
-            {request.workflow === 'Viabilidade Industrial' && !allViabilityApproved ? (
+            {(request.workflow === 'Viabilidade Industrial' && viabilityApprovals.length > 0 && !allViabilityApproved) ? (
                 <Card>
                     <CardHeader><CardTitle>Aprovações do Comitê de Mudanças</CardTitle></CardHeader>
                     <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
@@ -514,7 +588,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                 <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} onUpdate={handleAreaApprovalUpdate} />
             )}
             
-            <DirectorApprovalCard approval={directorApprovalData} />
+            <DirectorApprovalCard approval={directorApprovalData} onUpdate={handleDirectorApprovalUpdate} />
           </div>
         )}
 
