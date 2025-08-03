@@ -35,6 +35,7 @@ import { collection, addDoc, getDocs, query, serverTimestamp, doc, getDoc } from
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import type { Area, User } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
+import { DIRECTORATES } from "@/lib/types"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -118,19 +119,15 @@ export function RequestForm() {
     if (selectedWorkflow) {
         let areasForWorkflow: Area[] = [];
 
+        // Always include committee areas
+        areasForWorkflow.push(...allAreas.filter(area => area.type === 'Comitê de Mudanças'));
+
+        // If workflow is 'Viabilidade Industrial', also include those areas
         if (selectedWorkflow === 'Viabilidade Industrial') {
-             areasForWorkflow = allAreas.filter(area => area.type === 'Viabilidade Industrial');
-        } else if (selectedWorkflow === 'Comitê de Mudanças') {
-             areasForWorkflow = allAreas.filter(area => area.type === 'Comitê de Mudanças');
+             areasForWorkflow.push(...allAreas.filter(area => area.type === 'Viabilidade Industrial'));
         }
         
-        const areaIds = [...areasForWorkflow.map(a => a.id)];
-
-        // O Comitê de Mudanças sempre inclui as áreas de Viabilidade também.
-        if (selectedWorkflow === 'Comitê de Mudanças') {
-            const viabilityAreas = allAreas.filter(area => area.type === 'Viabilidade Industrial');
-            areaIds.push(...viabilityAreas.map(a => a.id));
-        }
+        const areaIds = [...new Set(areasForWorkflow.map(a => a.id))];
 
         form.setValue("impactedAreaIds", areaIds);
     } else {
@@ -235,7 +232,11 @@ export function RequestForm() {
                 comment: 'Solicitação criada e enviada para revisão inicial.',
               }
             ],
-            approvals: { viability: [], committee: [], director: { status: 'Pendente' } },
+            approvals: { 
+                viability: [], 
+                committee: [], 
+                directors: DIRECTORATES.map(name => ({ directorateName: name, status: 'Pendente' })) 
+            },
         };
 
         // Remove redundant fields that were nested
@@ -398,6 +399,19 @@ export function RequestForm() {
                     </RadioGroup>
                 </FormControl>
                 <FormMessage />
+                </FormItem>
+            )}
+        />
+        
+        <FormField
+            control={form.control}
+            name="impactedAreaIds"
+            render={({ field }) => (
+                <FormItem>
+                    <FormControl>
+                        <input type="hidden" {...field} />
+                    </FormControl>
+                    <FormMessage />
                 </FormItem>
             )}
         />

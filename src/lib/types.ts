@@ -51,7 +51,17 @@ export type AreaApproval = {
   comment?: string;
 };
 
+export const DIRECTORATES = [
+    'Diretoria Industrial',
+    'Diretoria de Vendas e Comércio Exterior',
+    'Diretoria de Logística',
+    'Diretoria de Marketing'
+] as const;
+
+export type DirectorateName = typeof DIRECTORATES[number];
+
 export type DirectorApproval = {
+  directorateName: DirectorateName;
   status: ApprovalStatus;
   userId?: string;
   user?: {
@@ -83,7 +93,7 @@ export type ChangeRequest = {
   approvals: {
     viability: AreaApproval[];
     committee: AreaApproval[];
-    director: DirectorApproval;
+    directors: DirectorApproval[];
   };
   type: 'Permanente' | 'Temporária';
   deadline?: string;
