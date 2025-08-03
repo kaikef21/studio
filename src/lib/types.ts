@@ -1,10 +1,13 @@
+
+export type UserRole = 'SGI/Admin' | 'Diretor' | 'Avaliador' | 'Solicitante';
+
 export type User = {
   id: string;
   name: string;
   email: string;
   avatarUrl: string;
   areaId?: string;
-  role: 'admin' | 'user';
+  roles: UserRole[];
 };
 
 export type AreaType = 'Viabilidade Industrial' | 'Comitê de Mudanças';

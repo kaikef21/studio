@@ -36,36 +36,35 @@ export default function SettingsLayout({
   const router = useRouter();
   const { currentUser, isLoading } = useUserContext();
 
-  // useEffect(() => {
-  //   if (!isLoading && currentUser?.role !== 'admin') {
-  //     router.push('/dashboard');
-  //   }
-  // }, [currentUser, isLoading, router]);
+  useEffect(() => {
+    if (!isLoading && !currentUser?.roles.includes('SGI/Admin')) {
+      router.push('/dashboard');
+    }
+  }, [currentUser, isLoading, router]);
 
   if (isLoading) {
     return (
         <div className="flex flex-col items-center justify-center p-8 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
             <h2 className="text-xl font-semibold">Carregando Configurações</h2>
-            <p className="text-muted-foreground">Aguarde um momento...</p>
+            <p className="text-muted-foreground">Verificando permissões...</p>
         </div>
     );
   }
 
-  // if (currentUser?.role !== 'admin') {
-  //    return (
-  //       <div className="flex flex-col items-center justify-center p-8 text-center">
-  //           <Alert variant="destructive" className="max-w-md">
-  //               <ShieldAlert className="h-4 w-4" />
-  //               <AlertTitle>Acesso Negado</AlertTitle>
-  //               <AlertDescription>
-  //                   Você não tem permissão para acessar esta página. Você será redirecionado para o painel.
-  //               </AlertDescription>
-  //           </Alert>
-  //       </div>
-  //   );
-  // }
-
+  if (!currentUser?.roles.includes('SGI/Admin')) {
+     return (
+        <div className="flex flex-col items-center justify-center p-8 text-center">
+            <Alert variant="destructive" className="max-w-md">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle>Acesso Negado</AlertTitle>
+                <AlertDescription>
+                    Você não tem permissão para acessar esta página. Você será redirecionado para o painel.
+                </AlertDescription>
+            </Alert>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

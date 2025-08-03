@@ -73,8 +73,11 @@ export function UserManagement() {
                 email: newUserEmail.trim(),
                 areaId: newUserAreaId && newUserAreaId !== 'none' ? newUserAreaId : undefined,
                 avatarUrl: `https://placehold.co/100x100`,
-                role: 'user', // Todos os usuários criados são 'user' por padrão
+                roles: ['Solicitante'], // Todos os usuários criados são 'user' por padrão
             };
+            if (newUser.areaId) {
+                newUser.roles.push('Avaliador');
+            }
             setUsers([...users, newUser]);
 
             toast({
@@ -125,7 +128,7 @@ export function UserManagement() {
                         <CardTitle>Usuários Registrados</CardTitle>
                         <CardDescription>Cadastre e gerencie os usuários do sistema.</CardDescription>
                     </div>
-                    {currentUser?.role === 'admin' && (
+                    {currentUser?.roles.includes('SGI/Admin') && (
                         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                             <DialogTrigger asChild>
                                 <Button>
@@ -219,7 +222,7 @@ export function UserManagement() {
                                 <TableHead>Nome</TableHead>
                                 <TableHead>Email</TableHead>
                                 <TableHead>Área</TableHead>
-                                <TableHead>Papel</TableHead>
+                                <TableHead>Perfis</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -229,9 +232,13 @@ export function UserManagement() {
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell>{getAreaName(user.areaId)}</TableCell>
                                     <TableCell>
-                                        <Badge variant={user.role === 'admin' ? 'destructive' : 'secondary'}>
-                                            {user.role}
-                                        </Badge>
+                                        <div className="flex gap-1 flex-wrap">
+                                            {user.roles.map(role => (
+                                                <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : 'secondary'}>
+                                                    {role}
+                                                </Badge>
+                                            ))}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}

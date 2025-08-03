@@ -3,8 +3,8 @@ import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
  
-  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', role: 'admin', areaId: 'area-1' },
-  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', role: 'user', areaId: 'area-2' },
+  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-1' },
+  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Avaliador', 'Solicitante'], areaId: 'area-2' },
 ];
 
 export const areas: Area[] = [
@@ -136,7 +136,7 @@ export const getRequestById = (id: string): ChangeRequest | undefined => {
   }
 
   // Garantir que as listas de aprovação estejam preenchidas com base nas áreas impactadas
-  const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area;
+  const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
 
   const getApprovalsForAreaType = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
     return impactedAreasDetails

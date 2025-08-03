@@ -53,16 +53,14 @@ const navItems = [
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
 ];
 
-const adminNavItems = [
-    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
-];
-
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { setTheme, theme } = useTheme();
   const { currentUser, isLoading } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
+
+  const canViewSettings = !isLoading && currentUser?.roles.includes('SGI/Admin');
 
   const translateSegment = (segment: string) => {
     switch (segment) {
@@ -111,12 +109,12 @@ export function Header() {
                     {item.label}
                 </Link>
             ))}
-            {adminNavItems.map((item) => (
-                <Link key={item.href} href={item.href} className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-                    <item.icon className="h-5 w-5" />
-                    {item.label}
-                </Link>
-            ))}
+            {canViewSettings && (
+              <Link href="/dashboard/settings/areas" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
+                  <Settings className="h-5 w-5" />
+                  Configurações
+              </Link>
+            )}
           </nav>
         </SheetContent>
       </Sheet>
@@ -215,12 +213,14 @@ export function Header() {
                 <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
                 <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    <Link href="/dashboard/settings/areas">
-                        <Settings className="mr-2 h-4 w-4" />
-                        <span>Configurações</span>
-                    </Link>
-                </DropdownMenuItem>
+                {canViewSettings && (
+                  <DropdownMenuItem asChild>
+                      <Link href="/dashboard/settings/areas">
+                          <Settings className="mr-2 h-4 w-4" />
+                          <span>Configurações</span>
+                      </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                     {theme === "light" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
