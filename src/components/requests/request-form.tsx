@@ -32,7 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { db, storage } from "@/lib/firebase"
 import { collection, addDoc, getDocs, query, serverTimestamp, doc, getDoc } from "firebase/firestore"
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
+import { ref, getDownloadURL, uploadBytesResumable } from "firebase/storage"
 import type { Area, User, ChangeRequest } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { DIRECTORATES } from "@/lib/types"
@@ -179,82 +179,100 @@ export function RequestForm() {
   const removeAttachment = (fileName: string) => {
     setAttachments(prev => prev.filter(file => file.name !== fileName));
   }
+  
+  const uploadFileAndGetURL = (file: File) => {
+    return new Promise< {name: string, url: string} >((resolve, reject) => {
+      const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
+      const uploadTask = uploadBytesResumable(storageRef, file);
+  
+      uploadTask.on(
+        "state_changed",
+        snapshot => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          console.log(`Progresso do upload (${file.name}): ${progress.toFixed(2)}%`);
+        },
+        error => {
+          console.error("Erro ao fazer upload:", error);
+          reject(error);
+        },
+        async () => {
+          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+          console.log("Upload concluído, URL:", downloadURL);
+          resolve({ name: file.name, url: downloadURL });
+        }
+      );
+    });
+  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsSubmitting(true)
+    setIsSubmitting(true);
     if (!currentUser) {
-        toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado. Por favor, faça login novamente." });
-        setIsSubmitting(false);
-        return;
+      toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
+      setIsSubmitting(false);
+      return;
     }
-
+  
     try {
-        const userDocRef = doc(db, "users", currentUser.id);
-        const userDoc = await getDoc(userDocRef);
-        if (!userDoc.exists()) {
-             throw new Error("Não foi possível encontrar o perfil do usuário.");
-        }
-        const userData = userDoc.data() as User;
-        
-        // 1. Upload all attachments to Firebase Storage and get their URLs
-        const attachmentUploadPromises = attachments.map(async (file) => {
-            const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
-            await uploadBytes(storageRef, file);
-            const downloadURL = await getDownloadURL(storageRef);
-            return { name: file.name, url: downloadURL };
-        });
-
-        const uploadedAttachments = await Promise.all(attachmentUploadPromises);
-        
-        // 2. Build the request data object *after* getting the URLs
-        const newRequestData = {
-            title: values.title,
-            justification: values.justification,
-            description: {
-                currentSituation: values.currentSituation,
-                proposedChange: values.proposedChange,
-                objective: values.objective,
-            },
-            submittedById: currentUser.id,
-            submittedDate: serverTimestamp(),
-            status: 'Aguardando Revisão Inicial' as const,
-            attachments: uploadedAttachments,
-            timeline: [
-              {
-                userId: currentUser.id,
-                user: {
-                    name: userData.name,
-                    avatarUrl: userData.avatarUrl
-                },
-                action: 'Criou a solicitação',
-                date: new Date().toISOString(),
-                comment: 'Solicitação criada e enviada para revisão inicial.',
-              }
-            ],
-            approvals: { 
-                viability: [], 
-                committee: [], 
-                directors: DIRECTORATES.map(name => ({ directorateName: name, status: 'Pendente' as const })) 
-            },
-            workflow: values.workflow,
-            impactedAreaIds: values.impactedAreaIds,
-            type: values.type,
-            unit: values.unit,
-        };
-
-        // 3. Save the complete request object to Firestore
-        await addDoc(collection(db, "changeRequests"), newRequestData);
-
-        toast({
-            title: "Solicitação Enviada",
-            description: "Sua solicitação foi enviada para revisão inicial do administrador.",
-        })
-        router.push("/dashboard/requests")
+      const userDocRef = doc(db, "users", currentUser.id);
+      const userDoc = await getDoc(userDocRef);
+      if (!userDoc.exists()) throw new Error("Perfil do usuário não encontrado.");
+      const userData = userDoc.data() as User;
+  
+      let uploadedAttachments: { name: string; url: string }[] = [];
+      if (attachments.length > 0) {
+        const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
+        uploadedAttachments = await Promise.all(uploadPromises);
+      }
+  
+      const newRequestData: Omit<ChangeRequest, "id"> = {
+        title: values.title,
+        justification: values.justification,
+        description: {
+          currentSituation: values.currentSituation,
+          proposedChange: values.proposedChange,
+          objective: values.objective,
+        },
+        submittedById: currentUser.id,
+        submittedDate: serverTimestamp(),
+        status: "Aguardando Revisão Inicial",
+        attachments: uploadedAttachments,
+        timeline: [
+          {
+            userId: currentUser.id,
+            user: { name: userData.name, avatarUrl: userData.avatarUrl },
+            action: "Criou a solicitação",
+            date: new Date().toISOString(),
+            comment: "Solicitação criada e enviada para revisão inicial.",
+          },
+        ],
+        approvals: {
+          viability: [],
+          committee: [],
+          directors: DIRECTORATES.map((name) => ({ directorateName: name, status: "Pendente" as const })),
+        },
+        workflow: values.workflow,
+        impactedAreaIds: values.impactedAreaIds,
+        type: values.type,
+        unit: values.unit,
+      };
+  
+      await addDoc(collection(db, "changeRequests"), newRequestData);
+  
+      toast({
+        title: "Solicitação Enviada",
+        description: "Sua solicitação foi enviada para revisão.",
+      });
+  
+      router.push("/dashboard/requests");
     } catch (error) {
-        console.error("Erro ao enviar solicitação: ", error);
-        toast({ variant: "destructive", title: "Erro ao Enviar", description: `Ocorreu um erro ao salvar sua solicitação. Detalhe: ${error instanceof Error ? error.message : 'Erro desconhecido.'}` });
+      console.error("Erro ao enviar solicitação: ", error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao Enviar",
+        description: `Ocorreu um erro ao salvar sua solicitação.`,
+      });
     } finally {
-        setIsSubmitting(false)
+      setIsSubmitting(false);
     }
   }
 
