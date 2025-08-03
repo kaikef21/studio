@@ -2,9 +2,9 @@
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
-  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-1' },
-  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Avaliador', 'Solicitante'], areaId: 'area-2' },
-  { id: 'user-7', name: 'Vinicius', email: 'vinicius@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['Diretor'], areaId: 'area-8' },
+  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-1', unit: 'Alvoar Itapetinga' },
+  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Solicitante', 'Avaliador'], areaId: 'area-2', unit: 'Alvoar Itapetinga' },
+  { id: 'user-7', name: 'Vinicius', email: 'vinicius@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['Diretor'], areaId: 'area-8', unit: 'Alvoar Itapetinga' },
 ];
 
 export const areas: Area[] = [
@@ -37,7 +37,7 @@ export const changeRequests: ChangeRequest[] = [
       proposedChange: 'Instalação de um novo sistema de exaustão e ventilação, com filtros de alta eficiência e maior capacidade de vazão.',
       objective: 'Reduzir a temperatura ambiente em 5°C, diminuir a concentração de partículas no ar em 90% e cumprir a norma NR-15.',
     },
-    submittedBy: users[0],
+    submittedBy: users[1],
     submittedDate: '2023-10-26T10:00:00Z',
     status: 'Em Aprovação',
     workflow: 'Viabilidade Industrial',
@@ -160,5 +160,3 @@ export const getRequestById = (id: string): ChangeRequest | undefined => {
 
   return request;
 };
-
-    

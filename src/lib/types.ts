@@ -7,6 +7,7 @@ export type User = {
   email: string;
   avatarUrl: string;
   areaId?: string;
+  unit?: string; // Sede do usuário
   roles: UserRole[];
 };
 

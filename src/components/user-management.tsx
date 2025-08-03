@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { users as initialUsers, areas } from "@/lib/data";
+import { users as initialUsers, areas, units } from "@/lib/data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle } from "lucide-react";
-import type { User } from "@/lib/types";
+import type { User, UserRole } from "@/lib/types";
 import {
   Select,
   SelectContent,
@@ -25,6 +25,8 @@ import { createUserWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
 
 
+const userRoles: UserRole[] = ['SGI/Admin', 'Diretor', 'Avaliador', 'Solicitante'];
+
 export function UserManagement() {
     const [users, setUsers] = useState<User[]>(initialUsers);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -37,14 +39,16 @@ export function UserManagement() {
     const [newUserEmail, setNewUserEmail] = useState("");
     const [newUserPassword, setNewUserPassword] = useState("");
     const [newUserAreaId, setNewUserAreaId] = useState("");
+    const [newUserUnit, setNewUserUnit] = useState("");
+    const [newUserRoles, setNewUserRoles] = useState<UserRole[]>([]);
 
 
     const handleAddUser = async () => {
-        if (!newUserName.trim() || !newUserEmail.trim() || !newUserPassword.trim()) {
+        if (!newUserName.trim() || !newUserEmail.trim() || !newUserPassword.trim() || newUserRoles.length === 0 || !newUserUnit) {
             toast({
                 variant: "destructive",
                 title: "Campos Obrigatórios",
-                description: "Por favor, preencha nome, e-mail e senha."
+                description: "Por favor, preencha todos os campos, incluindo perfil e unidade."
             });
             return;
         }
@@ -59,29 +63,19 @@ export function UserManagement() {
 
         setIsCreatingUser(true);
         try {
-            // Em um app real, você não deveria criar o usuário no cliente desta forma
-            // por motivos de segurança. O ideal seria usar uma Cloud Function.
-            // Para este protótipo, estamos fazendo a criação aqui.
-            // Note que não estamos logando o admin como o novo usuário.
-            const tempApp = auth.app; // Usamos o app já inicializado
             const userCredential = await createUserWithEmailAndPassword(auth, newUserEmail, newUserPassword);
 
-            // Agora, adicionamos o usuário à nossa lista local (que seria o Firestore em um app real)
             const newUser: User = {
                 id: userCredential.user.uid,
                 name: newUserName.trim(),
                 email: newUserEmail.trim(),
                 avatarUrl: `https://placehold.co/100x100`,
-                roles: ['Solicitante'], // Todos os usuários criados são 'user' por padrão
+                roles: newUserRoles,
+                unit: newUserUnit
             };
 
             if (newUserAreaId && newUserAreaId !== 'none') {
                 newUser.areaId = newUserAreaId;
-                if(newUserAreaId === 'area-8') { // Diretoria
-                    newUser.roles.push('Diretor');
-                } else {
-                    newUser.roles.push('Avaliador');
-                }
             }
 
 
@@ -97,6 +91,8 @@ export function UserManagement() {
             setNewUserEmail("");
             setNewUserPassword("");
             setNewUserAreaId("");
+            setNewUserUnit("");
+            setNewUserRoles([]);
             setIsDialogOpen(false);
 
         } catch (error: any) {
@@ -119,9 +115,15 @@ export function UserManagement() {
             setIsCreatingUser(false);
         }
     };
+    
+    const handleRoleChange = (role: UserRole) => {
+        setNewUserRoles(prev => 
+            prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
+        );
+    }
 
     const getAreaName = (areaId?: string) => {
-        if (!areaId) return <Badge variant="outline">Nenhuma</Badge>;
+        if (!areaId) return <Badge variant="outline">N/A</Badge>;
         const area = areas.find(a => a.id === areaId);
         if (!area) return <Badge variant="destructive">Desconhecida</Badge>;
         return <Badge variant={area.type === 'Viabilidade Industrial' ? 'secondary' : 'default'}>{area.name}</Badge>;
@@ -142,7 +144,7 @@ export function UserManagement() {
                                     <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Usuário
                                 </Button>
                             </DialogTrigger>
-                            <DialogContent className="sm:max-w-[425px]">
+                            <DialogContent className="sm:max-w-[480px]">
                                 <DialogHeader>
                                     <DialogTitle>Adicionar Novo Usuário</DialogTitle>
                                     <DialogDescription>
@@ -192,12 +194,47 @@ export function UserManagement() {
                                         />
                                     </div>
                                     <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label className="text-right">
+                                            Perfis
+                                        </Label>
+                                        <div className="col-span-3 flex flex-wrap gap-2">
+                                             {userRoles.map(role => (
+                                                <Button
+                                                    key={role}
+                                                    variant={newUserRoles.includes(role) ? "default" : "outline"}
+                                                    size="sm"
+                                                    onClick={() => handleRoleChange(role)}
+                                                    disabled={isCreatingUser}
+                                                >
+                                                    {role}
+                                                </Button>
+                                             ))}
+                                        </div>
+                                    </div>
+                                     <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="unit" className="text-right">
+                                            Sede
+                                        </Label>
+                                        <Select onValueChange={setNewUserUnit} value={newUserUnit} disabled={isCreatingUser}>
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue placeholder="Selecione a sede" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {units.map((unit) => (
+                                                    <SelectItem key={unit} value={unit}>
+                                                        {unit}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
                                         <Label htmlFor="area" className="text-right">
                                             Área
                                         </Label>
                                         <Select onValueChange={setNewUserAreaId} value={newUserAreaId} disabled={isCreatingUser}>
                                             <SelectTrigger className="col-span-3">
-                                                <SelectValue placeholder="Selecione a área" />
+                                                <SelectValue placeholder="Selecione a área (opcional)" />
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="none">Nenhuma</SelectItem>
@@ -228,6 +265,7 @@ export function UserManagement() {
                             <TableRow>
                                 <TableHead>Nome</TableHead>
                                 <TableHead>Email</TableHead>
+                                <TableHead>Sede</TableHead>
                                 <TableHead>Área</TableHead>
                                 <TableHead>Perfis</TableHead>
                             </TableRow>
@@ -237,6 +275,7 @@ export function UserManagement() {
                                 <TableRow key={user.id}>
                                     <TableCell className="font-medium">{user.name}</TableCell>
                                     <TableCell>{user.email}</TableCell>
+                                    <TableCell>{user.unit || 'N/A'}</TableCell>
                                     <TableCell>{getAreaName(user.areaId)}</TableCell>
                                     <TableCell>
                                         <div className="flex gap-1 flex-wrap">
@@ -256,5 +295,3 @@ export function UserManagement() {
         </Card>
     );
 }
-
-    
