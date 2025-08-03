@@ -42,5 +42,3 @@ export const getRequestById = (id: string): ChangeRequest | undefined => {
 
   return request;
 };
-
-    
