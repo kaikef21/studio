@@ -197,14 +197,14 @@ export function RequestForm() {
         const userData = userDoc.data() as User;
         
         // 1. Upload all attachments to Firebase Storage and get their URLs
-        const attachmentUrls = await Promise.all(
-            attachments.map(async (file) => {
-                const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
-                const uploadResult = await uploadBytes(storageRef, file);
-                const downloadURL = await getDownloadURL(uploadResult.ref);
-                return { name: file.name, url: downloadURL };
-            })
-        );
+        const attachmentUploadPromises = attachments.map(async (file) => {
+            const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
+            await uploadBytes(storageRef, file);
+            const downloadURL = await getDownloadURL(storageRef);
+            return { name: file.name, url: downloadURL };
+        });
+
+        const uploadedAttachments = await Promise.all(attachmentUploadPromises);
         
         // 2. Build the request data object *after* getting the URLs
         const newRequestData = {
@@ -218,7 +218,7 @@ export function RequestForm() {
             submittedById: currentUser.id,
             submittedDate: serverTimestamp(),
             status: 'Aguardando Revisão Inicial' as const,
-            attachments: attachmentUrls,
+            attachments: uploadedAttachments,
             timeline: [
               {
                 userId: currentUser.id,
