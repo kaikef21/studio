@@ -181,24 +181,28 @@ export function RequestForm() {
   }
   
   const uploadFileAndGetURL = (file: File) => {
-    return new Promise< {name: string, url: string} >((resolve, reject) => {
+    return new Promise<{ name: string; url: string }>((resolve, reject) => {
       const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
       const uploadTask = uploadBytesResumable(storageRef, file);
   
       uploadTask.on(
         "state_changed",
         snapshot => {
+          // Optional: handle progress
           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          console.log(`Progresso do upload (${file.name}): ${progress.toFixed(2)}%`);
+          console.log(`Upload is ${progress}% done`);
         },
         error => {
-          console.error("Erro ao fazer upload:", error);
+          console.error("Upload failed:", error);
           reject(error);
         },
         async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          console.log("Upload concluído, URL:", downloadURL);
-          resolve({ name: file.name, url: downloadURL });
+          try {
+            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+            resolve({ name: file.name, url: downloadURL });
+          } catch (error) {
+             reject(error)
+          }
         }
       );
     });
