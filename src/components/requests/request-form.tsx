@@ -188,9 +188,8 @@ export function RequestForm() {
       uploadTask.on(
         "state_changed",
         (snapshot) => {
-           // Optional: monitor progress
            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-           console.log(`Upload is ${progress}% done`);
+           console.log(`Upload de ${file.name} está ${progress}% concluído`);
         },
         (error) => {
           console.error("Falha no upload:", error);
@@ -222,14 +221,12 @@ export function RequestForm() {
       if (!userDoc.exists()) throw new Error("Perfil do usuário não encontrado.");
       const userData = userDoc.data() as User;
   
-      // 1. Handle attachments upload
       let uploadedAttachments: { name: string; url: string }[] = [];
       if (attachments.length > 0) {
         const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
         uploadedAttachments = await Promise.all(uploadPromises);
       }
   
-      // 2. Prepare the request data object
       const newRequestData: Omit<ChangeRequest, "id"> = {
         title: values.title,
         justification: values.justification,
@@ -262,7 +259,6 @@ export function RequestForm() {
         unit: values.unit,
       };
   
-      // 3. Save the request to Firestore
       await addDoc(collection(db, "changeRequests"), newRequestData);
   
       toast({
@@ -515,3 +511,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
