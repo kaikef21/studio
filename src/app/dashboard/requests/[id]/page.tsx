@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2 } from "lucide-react";
+import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,7 @@ import type { ChangeRequest, ChangeRequestStatus, Area, AreaApproval, ApprovalSt
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { useUserContext } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
 import { doc, getDoc, updateDoc, arrayUnion, getDocs, collection } from "firebase/firestore";
@@ -178,12 +179,30 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
 }
 
 
+type EditableRequestData = {
+    title: string;
+    justification: string;
+    description: {
+        currentSituation: string;
+        proposedChange: string;
+        objective: string;
+    }
+}
+
 export default function RequestDetailPage({ params }: { params: { id: string } }) {
   const [request, setRequest] = useState<ChangeRequest | null>(null);
   const [submittedByUser, setSubmittedByUser] = useState<User | null>(null);
   const [areas, setAreas] = useState<Area[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const { currentUser } = useUserContext();
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [editableRequestData, setEditableRequestData] = useState<EditableRequestData | null>(null);
+
+  const isAdmin = currentUser?.roles.includes('SGI/Admin');
+  const canEdit = isAdmin && request?.status === 'Aguardando Revisão Inicial';
 
   const getSubmittedDate = () => {
     if (!request?.submittedDate) return 'N/A';
@@ -194,6 +213,58 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
          return request.submittedDate.toDate().toLocaleString('pt-BR');
     }
     return 'Data inválida';
+  }
+
+  const handleEditToggle = () => {
+      if (!request) return;
+      if (!isEditing) {
+          setEditableRequestData({
+              title: request.title,
+              justification: request.justification,
+              description: { ...request.description }
+          });
+      }
+      setIsEditing(!isEditing);
+  }
+
+  const handleInputChange = (field: keyof EditableRequestData, value: string) => {
+    if (!editableRequestData) return;
+    setEditableRequestData(prev => ({ ...prev!, [field]: value }));
+  }
+
+  const handleDescriptionChange = (field: keyof EditableRequestData['description'], value: string) => {
+    if (!editableRequestData) return;
+    setEditableRequestData(prev => ({
+        ...prev!,
+        description: {
+            ...prev!.description,
+            [field]: value
+        }
+    }));
+  }
+
+  const handleSaveChanges = async () => {
+      if (!editableRequestData || !request) return;
+      setIsSaving(true);
+      try {
+          const requestDocRef = doc(db, "changeRequests", request.id);
+          await updateDoc(requestDocRef, {
+              title: editableRequestData.title,
+              justification: editableRequestData.justification,
+              description: editableRequestData.description
+          });
+
+          // Update local state to reflect changes
+          setRequest(prev => prev ? { ...prev, ...editableRequestData } : null);
+          
+          toast({ title: "Sucesso", description: "Solicitação atualizada com sucesso."});
+          setIsEditing(false);
+      } catch (error) {
+          console.error("Erro ao salvar alterações:", error);
+          toast({ variant: "destructive", title: "Erro", description: "Não foi possível salvar as alterações." });
+      } finally {
+          setIsSaving(false);
+      }
   }
 
   const fetchRequestData = useCallback(async () => {
@@ -209,7 +280,6 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
         const requestData = { id: requestDoc.id, ...requestDoc.data() } as ChangeRequest;
         
-        // Fetch user data
         if(requestData.submittedById) {
             const userDocRef = doc(db, "users", requestData.submittedById);
             const userDoc = await getDoc(userDocRef);
@@ -218,7 +288,6 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             }
         }
 
-        // Fetch all areas to resolve names
         const areasSnapshot = await getDocs(collection(db, "areas"));
         const allAreas = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
         setAreas(allAreas);
@@ -238,7 +307,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     fetchRequestData();
   }, [fetchRequestData]);
 
-  if (isLoading || !request || !submittedByUser) {
+  if (isLoading || !request || !submittedByUser || !editableRequestData && isEditing) {
     return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   }
 
@@ -279,22 +348,69 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           <CardHeader>
             <div className="flex justify-between items-start">
               <div>
-                <CardTitle className="text-2xl">{request.title}</CardTitle>
+                {isEditing ? (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="title">Título</Label>
+                        <Input id="title" value={editableRequestData.title} onChange={(e) => handleInputChange('title', e.target.value)} className="text-2xl h-auto p-0 border-0 shadow-none focus-visible:ring-0" />
+                    </div>
+                ) : (
+                    <CardTitle className="text-2xl">{request.title}</CardTitle>
+                )}
                 <CardDescription>ID: {request.id}</CardDescription>
               </div>
-              <Badge variant="secondary" className="flex items-center gap-2 text-base">
-                <span className={cn("h-3 w-3 rounded-full", statusColorMap[request.status])}></span>
-                {request.status}
-              </Badge>
+              <div className="flex flex-col items-end gap-2">
+                 <Badge variant="secondary" className="flex items-center gap-2 text-base">
+                    <span className={cn("h-3 w-3 rounded-full", statusColorMap[request.status])}></span>
+                    {request.status}
+                </Badge>
+                {canEdit && !isEditing && (
+                    <Button variant="outline" size="sm" onClick={handleEditToggle}>
+                        <Pencil className="mr-2 h-4 w-4" /> Editar Solicitação
+                    </Button>
+                )}
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div><h3 className="font-semibold mb-2">Justificativa</h3><p className="text-muted-foreground">{request.justification}</p></div>
-            <Separator />
-            <div><h3 className="font-semibold mb-2">Situação Atual</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.currentSituation}</p></div>
-             <div><h3 className="font-semibold mb-2">Mudança Proposta</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.proposedChange}</p></div>
-             <div><h3 className="font-semibold mb-2">Objetivo da Mudança</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.objective}</p></div>
+            {isEditing ? (
+                <>
+                  <div>
+                    <Label htmlFor="justification">Justificativa</Label>
+                    <Textarea id="justification" value={editableRequestData.justification} onChange={(e) => handleInputChange('justification', e.target.value)} />
+                  </div>
+                  <Separator />
+                  <div>
+                    <Label htmlFor="currentSituation">Situação Atual</Label>
+                    <Textarea id="currentSituation" value={editableRequestData.description.currentSituation} onChange={(e) => handleDescriptionChange('currentSituation', e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="proposedChange">Mudança Proposta</Label>
+                    <Textarea id="proposedChange" value={editableRequestData.description.proposedChange} onChange={(e) => handleDescriptionChange('proposedChange', e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="objective">Objetivo da Mudança</Label>
+                    <Textarea id="objective" value={editableRequestData.description.objective} onChange={(e) => handleDescriptionChange('objective', e.target.value)} />
+                  </div>
+                </>
+            ) : (
+                <>
+                    <div><h3 className="font-semibold mb-2">Justificativa</h3><p className="text-muted-foreground">{request.justification}</p></div>
+                    <Separator />
+                    <div><h3 className="font-semibold mb-2">Situação Atual</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.currentSituation}</p></div>
+                    <div><h3 className="font-semibold mb-2">Mudança Proposta</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.proposedChange}</p></div>
+                    <div><h3 className="font-semibold mb-2">Objetivo da Mudança</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.objective}</p></div>
+                </>
+            )}
           </CardContent>
+          {isEditing && (
+              <CardFooter className="justify-end gap-4">
+                  <Button variant="ghost" onClick={handleEditToggle} disabled={isSaving}>Cancelar</Button>
+                  <Button onClick={handleSaveChanges} disabled={isSaving}>
+                      {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Salvar Alterações
+                  </Button>
+              </CardFooter>
+          )}
         </Card>
         
         <AdminInitialReviewCard request={request} onUpdateRequest={handleUpdateRequest} />
@@ -350,3 +466,5 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   );
 }
 
+
+    
