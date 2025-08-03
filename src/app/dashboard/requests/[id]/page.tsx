@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil } from "lucide-react";
+import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,9 @@ import { useUserContext } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
 import { doc, getDoc, updateDoc, arrayUnion, getDocs, collection } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
@@ -517,6 +520,99 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       }
   }
 
+  const handleDownloadReport = () => {
+    if (!request || !submittedByUser) return;
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 15;
+    
+    // Header
+    doc.setFontSize(22);
+    doc.text(`Relatório de Solicitação de Mudança`, pageWidth / 2, 20, { align: 'center' });
+    doc.setFontSize(12);
+    doc.text(`ID: ${request.id}`, pageWidth / 2, 28, { align: 'center' });
+    
+    let yPos = 40;
+
+    // Basic Info
+    autoTable(doc, {
+        startY: yPos,
+        head: [['Detalhes da Solicitação']],
+        body: [
+            ['Título', request.title],
+            ['Status', request.status],
+            ['Solicitante', submittedByUser.name],
+            ['Email do Solicitante', submittedByUser.email],
+            ['Data de Envio', getSubmittedDate()],
+            ['Workflow', request.workflow],
+            ['Tipo', request.type],
+            ['Unidade', request.unit],
+        ],
+        theme: 'grid',
+        headStyles: { fillColor: [22, 163, 74] },
+    });
+    yPos = (doc as any).lastAutoTable.finalY + 10;
+
+    // Description sections
+    const addDescriptionSection = (title: string, content: string) => {
+        doc.setFontSize(14);
+        doc.text(title, margin, yPos);
+        yPos += 6;
+        doc.setFontSize(10);
+        const splitText = doc.splitTextToSize(content, pageWidth - margin * 2);
+        doc.text(splitText, margin, yPos);
+        yPos += (splitText.length * 5) + 10;
+    }
+    
+    addDescriptionSection("Justificativa", request.justification);
+    addDescriptionSection("Situação Atual", request.description.currentSituation);
+    addDescriptionSection("Mudança Proposta", request.description.proposedChange);
+    addDescriptionSection("Objetivo da Mudança", request.description.objective);
+
+    // Approvals
+    const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
+        if(approvals.length === 0) return;
+        
+        const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
+        const body = approvals.map(app => [
+            (app as AreaApproval).areaName || (app as DirectorApproval).directorateName,
+            app.status,
+            app.user?.name || '-',
+            app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-',
+            app.comment || '-',
+        ]);
+
+        if (yPos + 30 > doc.internal.pageSize.getHeight()) {
+            doc.addPage();
+            yPos = 20;
+        }
+
+        autoTable(doc, {
+            startY: yPos,
+            head: [[title]],
+            body: [],
+            theme: 'striped',
+            headStyles: { fillColor: [41, 128, 185] },
+        });
+
+        autoTable(doc, {
+            startY: (doc as any).lastAutoTable.finalY,
+            head,
+            body,
+            theme: 'grid',
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 10;
+    };
+
+    if(viabilityApprovals.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovals);
+    if(committeeApprovals.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovals);
+    if(request.approvals.directors.length > 0) generateApprovalTable('Validação das Diretorias', request.approvals.directors);
+    
+    // Save the PDF
+    doc.save(`relatorio-sm-${request.id}.pdf`);
+  };
+
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -646,6 +742,14 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span><span>{getSubmittedDate()}</span></div>
             {request.deadline && <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span><span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span></div>}
           </CardContent>
+           {(request.status === 'Aprovado' || request.status === 'Rejeitado') && (
+            <CardFooter>
+                 <Button onClick={handleDownloadReport} className="w-full">
+                    <Download className="mr-2 h-4 w-4" />
+                    Baixar Relatório em PDF
+                </Button>
+            </CardFooter>
+           )}
         </Card>
 
         <Card>
@@ -665,5 +769,3 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     </div>
   );
 }
-
-    
