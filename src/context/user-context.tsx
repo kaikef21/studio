@@ -26,23 +26,18 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
-        // User is signed in.
-        // Find the corresponding user in our data.ts file by email.
         const appUser = users.find(u => u.email === firebaseUser.email);
         setCurrentUser(appUser || null);
       } else {
-        // User is signed out.
         setCurrentUser(null);
       }
       setIsLoading(false);
     });
 
-    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
   useEffect(() => {
-    // This effect handles redirection after the auth state has been determined.
     if (!isLoading) {
       if (!currentUser && pathname.startsWith('/dashboard')) {
         router.push('/');
@@ -50,8 +45,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [currentUser, isLoading, pathname, router]);
 
-  // Render a loading state while checking auth status,
-  // or if we are on a protected route and don't have a user yet.
   if (isLoading || (!currentUser && pathname.startsWith('/dashboard'))) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
@@ -63,7 +56,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     );
   }
 
-  // If we are done loading and have a user, or if we are on the public login page, render the children.
   return (
     <UserContext.Provider value={{ currentUser, setCurrentUser, isLoading }}>
       {children}
