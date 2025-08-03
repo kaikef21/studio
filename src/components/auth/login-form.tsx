@@ -9,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardFooter,
 } from "@/components/ui/card";
 import {
   Form,
@@ -28,7 +27,6 @@ import { signInWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Por favor, insira um e-mail válido." }),
@@ -137,14 +135,6 @@ export function LoginForm() {
           </form>
         </Form>
       </CardContent>
-      <CardFooter className="flex justify-center text-sm">
-        <p className="text-muted-foreground">
-            Não tem uma conta?{" "}
-            <Link href="/signup" className="text-primary hover:underline font-medium">
-                Cadastre-se
-            </Link>
-        </p>
-      </CardFooter>
     </Card>
   );
 }
