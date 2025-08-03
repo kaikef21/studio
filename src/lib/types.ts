@@ -1,4 +1,6 @@
 
+import type { Timestamp } from "firebase/firestore";
+
 export type UserRole = 'SGI/Admin' | 'Diretor' | 'Solicitante';
 
 export type User = {
@@ -7,14 +9,14 @@ export type User = {
   email: string;
   avatarUrl: string;
   areaId?: string;
-  unit?: string; // Sede do usuário
+  unit?: string;
   roles: UserRole[];
 };
 
 export type AreaType = 'Viabilidade Industrial' | 'Comitê de Mudanças';
 
 export type Area = {
-  id: string;
+  id:string;
   name: string;
   type: AreaType;
 };
@@ -22,10 +24,9 @@ export type Area = {
 export type ChangeRequestStatus = 'Aguardando Revisão Inicial' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
 
 export type RequestEvent = {
-  id: string;
-  user: User;
+  userId: string;
   action: string;
-  date: string;
+  date: string; // ISO 8601 string
   comment?: string;
 };
 
@@ -35,14 +36,14 @@ export type AreaApproval = {
   areaId: string;
   areaName: string;
   status: ApprovalStatus;
-  user?: User;
+  userId?: string;
   date?: string;
   comment?: string;
 };
 
 export type DirectorApproval = {
   status: ApprovalStatus;
-  user?: User;
+  userId?: string;
   date?: string;
   comment?: string;
 }
@@ -58,8 +59,8 @@ export type ChangeRequest = {
   title: string;
   justification: string;
   description: ChangeRequestDescription;
-  submittedBy: User;
-  submittedDate: string;
+  submittedById: string;
+  submittedDate: Timestamp | string;
   status: ChangeRequestStatus;
   workflow: AreaType;
   impactedAreaIds: string[];

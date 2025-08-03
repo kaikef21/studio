@@ -1,8 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
-import { getRequestById, users, areas, changeRequests } from "@/lib/data";
+import { useState, useEffect, useCallback } from "react";
 import { notFound, useRouter } from "next/navigation";
 import {
   Card,
@@ -15,16 +14,18 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle } from "lucide-react";
+import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2 } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
-import type { ChangeRequest, ChangeRequestStatus, Area, AreaApproval, ApprovalStatus } from "@/lib/types";
+import type { ChangeRequest, ChangeRequestStatus, Area, AreaApproval, ApprovalStatus, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useUserContext } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
+import { doc, getDoc, updateDoc, arrayUnion, getDocs, collection } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
@@ -46,7 +47,6 @@ function ApprovalStage({ title, approvals }: { title: string, approvals: AreaApp
         <Card>
             <CardHeader>
                 <CardTitle>{title}</CardTitle>
-                <CardDescription>Parecer das áreas responsáveis.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 {approvals.map(approval => (
@@ -61,40 +61,43 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
     const { currentUser } = useUserContext();
     const { toast } = useToast();
     const [comments, setComments] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // This component will only be shown for the Admin for requests awaiting initial review.
     if (request.status !== 'Aguardando Revisão Inicial' || !currentUser?.roles.includes('SGI/Admin')) {
         return null;
     }
 
-    const handleInitialReview = (newStatus: 'Em Aprovação' | 'Rejeitado') => {
+    const handleInitialReview = async (newStatus: 'Em Aprovação' | 'Rejeitado') => {
         if (!currentUser) return;
+        setIsSubmitting(true);
 
-        const updatedRequest: ChangeRequest = {
-            ...request,
-            status: newStatus,
-            timeline: [
-                ...request.timeline,
-                {
-                    id: `event-${Date.now()}`,
-                    user: currentUser,
-                    action: newStatus === 'Em Aprovação' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
-                    date: new Date().toISOString(),
-                    comment: comments || (newStatus === 'Rejeitado' ? 'Rejeitado na revisão inicial pelo administrador.' : 'Fluxo de aprovação iniciado.'),
-                }
-            ]
+        const newTimelineEvent = {
+            userId: currentUser.id,
+            action: newStatus === 'Em Aprovação' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
+            date: new Date().toISOString(),
+            comment: comments || (newStatus === 'Rejeitado' ? 'Rejeitado na revisão inicial pelo administrador.' : 'Fluxo de aprovação iniciado.'),
         };
 
-        const requestIndex = changeRequests.findIndex(r => r.id === request.id);
-        if (requestIndex !== -1) {
-            changeRequests[requestIndex] = updatedRequest;
-        }
+        try {
+            const requestDocRef = doc(db, "changeRequests", request.id);
+            await updateDoc(requestDocRef, {
+                status: newStatus,
+                timeline: arrayUnion(newTimelineEvent)
+            });
 
-        onUpdateRequest(updatedRequest);
-        toast({
-            title: "Revisão Concluída",
-            description: `A solicitação foi ${newStatus === 'Em Aprovação' ? 'aprovada para o próximo estágio' : 'rejeitada'}.`,
-        });
+            const updatedRequest = { ...request, status: newStatus, timeline: [...request.timeline, newTimelineEvent] };
+            onUpdateRequest(updatedRequest);
+
+            toast({
+                title: "Revisão Concluída",
+                description: `A solicitação foi ${newStatus === 'Em Aprovação' ? 'aprovada para o próximo estágio' : 'rejeitada'}.`,
+            });
+        } catch (error) {
+            console.error("Erro ao atualizar revisão inicial:", error);
+            toast({ variant: "destructive", title: "Erro", description: "Não foi possível processar a revisão." });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -106,19 +109,14 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
             <CardContent className="space-y-4">
                 <div>
                     <Label htmlFor="admin-comments">Comentários (Opcional)</Label>
-                    <Textarea id="admin-comments" placeholder="Adicione comentários ou instruções para as áreas..." value={comments} onChange={(e) => setComments(e.target.value)} />
-                </div>
-                 <div>
-                    <Label>Prazo para Avaliação</Label>
-                    <p className="text-sm text-muted-foreground">Defina o prazo final para as áreas enviarem seus pareceres.</p>
-                    {/* Date picker would go here */}
+                    <Textarea id="admin-comments" placeholder="Adicione comentários ou instruções para as áreas..." value={comments} onChange={(e) => setComments(e.target.value)} disabled={isSubmitting} />
                 </div>
                 <div className="flex gap-4">
-                    <Button variant="destructive" className="w-full" onClick={() => handleInitialReview('Rejeitado')}>
-                        <XCircle className="mr-2" /> Rejeitar Solicitação
+                    <Button variant="destructive" className="w-full" onClick={() => handleInitialReview('Rejeitado')} disabled={isSubmitting}>
+                        {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} Rejeitar
                     </Button>
-                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleInitialReview('Em Aprovação')}>
-                        <CheckCircle className="mr-2" /> Iniciar Fluxo de Aprovação
+                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleInitialReview('Em Aprovação')} disabled={isSubmitting}>
+                        {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} Iniciar Fluxo
                     </Button>
                 </div>
             </CardContent>
@@ -130,7 +128,6 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
 function DirectorApprovalCard({ approval }: { approval: any }) {
     const { currentUser } = useUserContext();
     const allPreviousStepsApproved = approval.allPreviousStepsApproved;
-
     const canDirectorApprove = currentUser?.roles.includes('Diretor');
 
     return (
@@ -161,17 +158,11 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
                     ) : (
                         canDirectorApprove ? (
                             <div className="space-y-4">
-                                <div>
-                                    <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório)</Label>
-                                    <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
-                                </div>
+                                <Label htmlFor="director-comments">Comentários da Diretoria (Obrigatório)</Label>
+                                <Textarea id="director-comments" placeholder="Adicione os comentários da diretoria..." />
                                 <div className="flex gap-4">
-                                    <Button variant="destructive" className="w-full">
-                                        <XCircle className="mr-2" /> Rejeitar
-                                    </Button>
-                                    <Button className="w-full bg-green-600 hover:bg-green-700">
-                                        <CheckCircle className="mr-2" /> Aprovar
-                                    </Button>
+                                    <Button variant="destructive" className="w-full"><XCircle className="mr-2" /> Rejeitar</Button>
+                                    <Button className="w-full bg-green-600 hover:bg-green-700"><CheckCircle className="mr-2" /> Aprovar</Button>
                                 </div>
                             </div>
                         ) : (
@@ -188,13 +179,67 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
 
 
 export default function RequestDetailPage({ params }: { params: { id: string } }) {
-  const router = useRouter();
-  const initialRequest = getRequestById(params.id);
-  
-  const [request, setRequest] = useState(initialRequest);
+  const [request, setRequest] = useState<ChangeRequest | null>(null);
+  const [submittedByUser, setSubmittedByUser] = useState<User | null>(null);
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  if (!request) {
-    notFound();
+  const getSubmittedDate = () => {
+    if (!request?.submittedDate) return 'N/A';
+    if (typeof request.submittedDate === 'string') {
+        return new Date(request.submittedDate).toLocaleString('pt-BR');
+    }
+    if ('toDate' in request.submittedDate && typeof request.submittedDate.toDate === 'function') {
+         return request.submittedDate.toDate().toLocaleString('pt-BR');
+    }
+    return 'Data inválida';
+  }
+
+  const fetchRequestData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const requestDocRef = doc(db, "changeRequests", params.id);
+        const requestDoc = await getDoc(requestDocRef);
+
+        if (!requestDoc.exists()) {
+            notFound();
+            return;
+        }
+
+        const requestData = { id: requestDoc.id, ...requestDoc.data() } as ChangeRequest;
+        
+        // Fetch user data
+        if(requestData.submittedById) {
+            const userDocRef = doc(db, "users", requestData.submittedById);
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+                setSubmittedByUser({ id: userDoc.id, ...userDoc.data() } as User);
+            }
+        }
+
+        // Fetch all areas to resolve names
+        const areasSnapshot = await getDocs(collection(db, "areas"));
+        const allAreas = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
+        setAreas(allAreas);
+        
+        setRequest(requestData);
+
+    } catch (error) {
+        console.error("Erro ao buscar dados da solicitação:", error);
+        toast({ variant: "destructive", title: "Erro", description: "Não foi possível carregar os dados da solicitação." });
+        notFound();
+    } finally {
+        setIsLoading(false);
+    }
+  }, [params.id, toast]);
+
+  useEffect(() => {
+    fetchRequestData();
+  }, [fetchRequestData]);
+
+  if (isLoading || !request || !submittedByUser) {
+    return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   }
 
   const handleUpdateRequest = (updatedRequest: ChangeRequest) => {
@@ -202,9 +247,21 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   }
 
   const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
+  
+  const getApprovalsForAreaType = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
+    return impactedAreasDetails
+      .filter(area => area.type === type)
+      .map(area => {
+        const existing = request.approvals[type === 'Viabilidade Industrial' ? 'viability' : 'committee']?.find(app => app.areaId === area.id);
+        return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
+      });
+  }
 
-  const allViabilityApproved = request.approvals.viability.length > 0 && request.approvals.viability.every(a => a.status === 'Aprovado');
-  const allCommitteeApproved = request.approvals.committee.length > 0 && request.approvals.committee.every(a => a.status === 'Aprovado');
+  const viabilityApprovals = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaType('Viabilidade Industrial') : [];
+  const committeeApprovals = getApprovalsForAreaType('Comitê de Mudanças');
+
+  const allViabilityApproved = viabilityApprovals.length > 0 && viabilityApprovals.every(a => a.status === 'Aprovado');
+  const allCommitteeApproved = committeeApprovals.length > 0 && committeeApprovals.every(a => a.status === 'Aprovado');
 
   let allPreviousStepsApproved = false;
   if (request.workflow === 'Viabilidade Industrial') {
@@ -223,7 +280,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             <div className="flex justify-between items-start">
               <div>
                 <CardTitle className="text-2xl">{request.title}</CardTitle>
-                <CardDescription>ID da Solicitação: {request.id}</CardDescription>
+                <CardDescription>ID: {request.id}</CardDescription>
               </div>
               <Badge variant="secondary" className="flex items-center gap-2 text-base">
                 <span className={cn("h-3 w-3 rounded-full", statusColorMap[request.status])}></span>
@@ -232,23 +289,11 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div>
-              <h3 className="font-semibold mb-2">Justificativa</h3>
-              <p className="text-muted-foreground">{request.justification}</p>
-            </div>
+            <div><h3 className="font-semibold mb-2">Justificativa</h3><p className="text-muted-foreground">{request.justification}</p></div>
             <Separator />
-            <div>
-              <h3 className="font-semibold mb-2">Situação Atual</h3>
-              <p className="text-muted-foreground whitespace-pre-wrap">{request.description.currentSituation}</p>
-            </div>
-             <div>
-              <h3 className="font-semibold mb-2">Mudança Proposta</h3>
-              <p className="text-muted-foreground whitespace-pre-wrap">{request.description.proposedChange}</p>
-            </div>
-             <div>
-              <h3 className="font-semibold mb-2">Objetivo da Mudança</h3>
-              <p className="text-muted-foreground whitespace-pre-wrap">{request.description.objective}</p>
-            </div>
+            <div><h3 className="font-semibold mb-2">Situação Atual</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.currentSituation}</p></div>
+             <div><h3 className="font-semibold mb-2">Mudança Proposta</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.proposedChange}</p></div>
+             <div><h3 className="font-semibold mb-2">Objetivo da Mudança</h3><p className="text-muted-foreground whitespace-pre-wrap">{request.description.objective}</p></div>
           </CardContent>
         </Card>
         
@@ -256,21 +301,12 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
         {request.status !== 'Aguardando Revisão Inicial' && (
           <>
-            <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={request.approvals.viability} />
-            
+            <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} />
             {(!allViabilityApproved && request.workflow === 'Viabilidade Industrial') ? (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Comitê de Mudanças</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
-                        Aguardando a aprovação da etapa de Viabilidade Industrial.
-                    </CardContent>
-                </Card>
+                <Card><CardHeader><CardTitle>Comitê de Mudanças</CardTitle></CardHeader><CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">Aguardando a aprovação da etapa de Viabilidade Industrial.</CardContent></Card>
             ) : (
-                <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={request.approvals.committee} />
+                <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} />
             )}
-          
             <DirectorApprovalCard approval={directorApprovalData} />
           </>
         )}
@@ -280,82 +316,37 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
       <div className="lg:col-span-1 space-y-6">
         <Card>
-          <CardHeader>
-            <CardTitle>Detalhes</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle>Detalhes</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm">
-             <div className="flex items-start justify-between">
-                <span className="text-muted-foreground flex items-center gap-2"><GanttChartSquare className="h-4 w-4" /> Workflow</span>
-                <Badge variant={request.workflow === 'Viabilidade Industrial' ? 'outline' : 'default'}>{request.workflow}</Badge>
-            </div>
-             <div className="flex items-start justify-between">
-                <span className="text-muted-foreground flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Tipo</span>
-                <Badge variant={request.type === 'Permanente' ? 'secondary' : 'destructive'}>{request.type}</Badge>
-            </div>
-             <div className="flex items-start justify-between">
-                <span className="text-muted-foreground flex items-center gap-2"><Building className="h-4 w-4" /> Unidade</span>
-                <span>{request.unit}</span>
-            </div>
+             <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><GanttChartSquare className="h-4 w-4" /> Workflow</span><Badge variant={request.workflow === 'Viabilidade Industrial' ? 'outline' : 'default'}>{request.workflow}</Badge></div>
+             <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Tipo</span><Badge variant={request.type === 'Permanente' ? 'secondary' : 'destructive'}>{request.type}</Badge></div>
+             <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Building className="h-4 w-4" /> Unidade</span><span>{request.unit}</span></div>
             <Separator />
             <div className="flex items-center gap-3">
-              <Avatar className="h-10 w-10">
-                <AvatarImage src={request.submittedBy.avatarUrl} />
-                <AvatarFallback>{request.submittedBy.name.charAt(0)}</AvatarFallback>
-              </Avatar>
-              <div>
-                <p className="font-semibold">{request.submittedBy.name}</p>
-                <p className="text-muted-foreground">{request.submittedBy.email}</p>
-              </div>
+              <Avatar className="h-10 w-10"><AvatarImage src={submittedByUser.avatarUrl} /><AvatarFallback>{submittedByUser.name.charAt(0)}</AvatarFallback></Avatar>
+              <div><p className="font-semibold">{submittedByUser.name}</p><p className="text-muted-foreground">{submittedByUser.email}</p></div>
             </div>
             <Separator />
-            <div className="flex items-start justify-between">
-                <span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span>
-                <span>{new Date(request.submittedDate).toLocaleString('pt-BR')}</span>
-            </div>
-            {request.deadline && (
-                 <div className="flex items-start justify-between">
-                    <span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span>
-                    <span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span>
-                </div>
-            )}
+            <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span><span>{getSubmittedDate()}</span></div>
+            {request.deadline && <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span><span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span></div>}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Áreas Impactadas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              {impactedAreasDetails.map(area => (
-                <Badge key={area.id} variant="secondary">{area.name}</Badge>
-              ))}
-            </div>
-          </CardContent>
+          <CardHeader><CardTitle>Áreas Impactadas</CardTitle></CardHeader>
+          <CardContent><div className="flex flex-wrap gap-2">{impactedAreasDetails.map(area => (<Badge key={area.id} variant="secondary">{area.name}</Badge>))}</div></CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Anexos</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle>Anexos</CardTitle></CardHeader>
           <CardContent>
             {request.attachments.length > 0 ? (
-                <ul className="space-y-2">
-                {request.attachments.map(att => (
-                    <li key={att.name}>
-                        <a href={att.url} className="flex items-center gap-2 text-primary hover:underline">
-                            <Paperclip className="h-4 w-4" />
-                            {att.name}
-                        </a>
-                    </li>
-                ))}
-                </ul>
-            ) : (
-                <p className="text-muted-foreground text-sm">Sem anexos.</p>
-            )}
+                <ul className="space-y-2">{request.attachments.map(att => (<li key={att.name}><a href={att.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline"><Paperclip className="h-4 w-4" />{att.name}</a></li>))}</ul>
+            ) : (<p className="text-muted-foreground text-sm">Sem anexos.</p>)}
           </CardContent>
         </Card>
       </div>
     </div>
   );
 }
+

@@ -1,11 +1,42 @@
+
+"use client";
+
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RequestsTable } from "@/components/requests/requests-table";
-import { changeRequests } from "@/lib/data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect, useCallback } from "react";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, orderBy } from "firebase/firestore";
+import type { ChangeRequest } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AllRequestsPage() {
+  const [requests, setRequests] = useState<ChangeRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchRequests = useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const requestsCollection = collection(db, "changeRequests");
+        const q = query(requestsCollection, orderBy("submittedDate", "desc"));
+        const querySnapshot = await getDocs(q);
+        const requestsList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChangeRequest));
+        setRequests(requestsList);
+    } catch (error) {
+        console.error("Erro ao buscar solicitações: ", error);
+        toast({ variant: "destructive", title: "Erro ao carregar dados", description: "Não foi possível buscar as solicitações." });
+    } finally {
+        setIsLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -27,9 +58,16 @@ export default function AllRequestsPage() {
           <CardDescription>Clique em uma solicitação para ver seus detalhes e fluxo de aprovação.</CardDescription>
         </CardHeader>
         <CardContent>
-          <RequestsTable requests={changeRequests} />
+          {isLoading ? (
+            <div className="flex justify-center items-center h-60">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <RequestsTable requests={requests} />
+          )}
         </CardContent>
       </Card>
     </div>
   );
 }
+

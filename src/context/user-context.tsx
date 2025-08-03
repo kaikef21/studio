@@ -3,9 +3,9 @@
 
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import type { User } from '@/lib/types';
-import { users } from '@/lib/data';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 
 interface UserContextType {
   currentUser: User | null;
@@ -19,26 +19,31 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
-        // Primeiro, tentamos encontrar o usuário na nossa lista de dados para obter perfis e detalhes.
-        let appUser = users.find(u => u.email === firebaseUser.email);
+        // Usuário autenticado no Firebase, buscar perfil no Firestore
+        const userDocRef = doc(db, "users", firebaseUser.uid);
+        const userDoc = await getDoc(userDocRef);
 
-        // Se o usuário não for encontrado na nossa lista (por exemplo, um novo usuário),
-        // criamos um objeto de usuário básico a partir dos dados do Firebase.
-        // Isso garante que o login sempre funcione para qualquer usuário autenticado no Firebase.
-        if (!appUser) {
-          appUser = {
+        if (userDoc.exists()) {
+          // Usuário encontrado no Firestore, definir como usuário atual
+          setCurrentUser({ id: userDoc.id, ...userDoc.data() } as User);
+        } else {
+          // Usuário autenticado mas sem perfil no Firestore. 
+          // Isso pode acontecer se o cadastro no Firestore falhar.
+          // Por enquanto, criamos um usuário básico para a sessão.
+          console.warn("Usuário autenticado no Firebase mas não encontrado no Firestore.");
+          const basicUser: User = {
             id: firebaseUser.uid,
             email: firebaseUser.email!,
             name: firebaseUser.displayName || firebaseUser.email!.split('@')[0],
             avatarUrl: firebaseUser.photoURL || `https://placehold.co/100x100`,
-            roles: ['Solicitante'], // Todo usuário começa como Solicitante
+            roles: ['Solicitante'],
           };
+          setCurrentUser(basicUser);
         }
-        
-        setCurrentUser(appUser);
       } else {
+        // Nenhum usuário autenticado
         setCurrentUser(null);
       }
       setIsLoading(false);

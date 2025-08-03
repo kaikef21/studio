@@ -1,8 +1,10 @@
 
 "use client";
 
-import { useState } from "react";
-import { users as initialUsers, areas, units } from "@/lib/data";
+import { useState, useEffect, useCallback } from "react";
+import { db, auth } from "@/lib/firebase";
+import { collection, getDocs, setDoc, doc, query } from "firebase/firestore";
+import { createUserWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -10,31 +12,29 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle } from "lucide-react";
-import type { User, UserRole } from "@/lib/types";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { User, UserRole, Area } from "@/lib/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { useUserContext } from "@/context/user-context";
-import { auth } from "@/lib/firebase";
-import { createUserWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
-
 
 const userRoles: UserRole[] = ['SGI/Admin', 'Diretor', 'Solicitante'];
 
+interface Unit {
+    id: string;
+    name: string;
+}
+
 export function UserManagement() {
-    const [users, setUsers] = useState<User[]>(initialUsers);
+    const [users, setUsers] = useState<User[]>([]);
+    const [areas, setAreas] = useState<Area[]>([]);
+    const [units, setUnits] = useState<Unit[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isCreatingUser, setIsCreatingUser] = useState(false);
-    const { currentUser, isLoading } = useUserContext();
     const { toast } = useToast();
 
-    // State for the new user form
+    // Form state
     const [newUserName, setNewUserName] = useState("");
     const [newUserEmail, setNewUserEmail] = useState("");
     const [newUserPassword, setNewUserPassword] = useState("");
@@ -42,90 +42,98 @@ export function UserManagement() {
     const [newUserUnit, setNewUserUnit] = useState("");
     const [newUserRoles, setNewUserRoles] = useState<UserRole[]>(['Solicitante']);
 
+    const fetchData = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const usersQuery = query(collection(db, "users"));
+            const areasQuery = query(collection(db, "areas"));
+            const unitsQuery = query(collection(db, "units"));
 
+            const [usersSnapshot, areasSnapshot, unitsSnapshot] = await Promise.all([
+                getDocs(usersQuery),
+                getDocs(areasQuery),
+                getDocs(unitsQuery),
+            ]);
+
+            const usersList = usersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+            const areasList = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
+            const unitsList = unitsSnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
+
+            setUsers(usersList);
+            setAreas(areasList);
+            setUnits(unitsList);
+        } catch (error) {
+            console.error("Erro ao buscar dados: ", error);
+            toast({ variant: "destructive", title: "Erro ao carregar dados", description: "Não foi possível buscar os dados do sistema." });
+        } finally {
+            setIsLoading(false);
+        }
+    }, [toast]);
+
+    useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
+    const resetForm = () => {
+        setNewUserName("");
+        setNewUserEmail("");
+        setNewUserPassword("");
+        setNewUserAreaId("");
+        setNewUserUnit("");
+        setNewUserRoles(['Solicitante']);
+    };
+    
     const handleAddUser = async () => {
         if (!newUserName.trim() || !newUserEmail.trim() || !newUserPassword.trim() || newUserRoles.length === 0 || !newUserUnit) {
-            toast({
-                variant: "destructive",
-                title: "Campos Obrigatórios",
-                description: "Por favor, preencha todos os campos, incluindo perfil e unidade."
-            });
+            toast({ variant: "destructive", title: "Campos Obrigatórios", description: "Por favor, preencha todos os campos." });
             return;
         }
         if (newUserPassword.length < 6) {
-             toast({
-                variant: "destructive",
-                title: "Senha Fraca",
-                description: "A senha deve ter pelo menos 6 caracteres."
-            });
+             toast({ variant: "destructive", title: "Senha Fraca", description: "A senha deve ter pelo menos 6 caracteres." });
             return;
         }
 
         setIsCreatingUser(true);
         try {
+            // 1. Create user in Firebase Auth
             const userCredential = await createUserWithEmailAndPassword(auth, newUserEmail, newUserPassword);
+            const firebaseUser = userCredential.user;
 
-            const newUser: User = {
-                id: userCredential.user.uid,
+            // 2. Create user profile in Firestore
+            const newUser: Omit<User, 'id'> = {
                 name: newUserName.trim(),
                 email: newUserEmail.trim(),
-                avatarUrl: `https://placehold.co/100x100`,
+                avatarUrl: `https://placehold.co/100x100.png?text=${newUserName.trim().charAt(0)}`,
                 roles: newUserRoles,
-                unit: newUserUnit
+                unit: newUserUnit,
+                ...(newUserAreaId && newUserAreaId !== 'none' && { areaId: newUserAreaId }),
             };
 
-            if (newUserAreaId && newUserAreaId !== 'none') {
-                newUser.areaId = newUserAreaId;
-            }
-
-
-            setUsers([...users, newUser]);
-            // Also update the master user list so other components can see it. This is a temporary solution for local data.
-            // In a real app, this data would be fetched from a database.
-            initialUsers.push(newUser); 
-
-            toast({
-                title: "Usuário Criado com Sucesso!",
-                description: `${newUser.name} agora pode acessar o sistema.`,
-            });
+            await setDoc(doc(db, "users", firebaseUser.uid), newUser);
             
-            // Limpar formulário e fechar dialog
-            setNewUserName("");
-            setNewUserEmail("");
-            setNewUserPassword("");
-            setNewUserAreaId("");
-            setNewUserUnit("");
-            setNewUserRoles(['Solicitante']);
+            // 3. Update local state and UI
+            setUsers(prev => [...prev, { id: firebaseUser.uid, ...newUser }]);
+            toast({ title: "Usuário Criado com Sucesso!", description: `${newUser.name} agora pode acessar o sistema.` });
+            
+            resetForm();
             setIsDialogOpen(false);
-
         } catch (error: any) {
              console.error("Erro ao criar usuário:", error);
              let description = "Ocorreu um erro desconhecido. Tente novamente.";
-             switch (error.code) {
-                case AuthErrorCodes.EMAIL_EXISTS:
-                    description = "Este e-mail já está em uso por outra conta.";
-                    break;
-                case AuthErrorCodes.INVALID_EMAIL:
-                    description = "O formato do e-mail é inválido.";
-                    break;
+             if(error.code === AuthErrorCodes.EMAIL_EXISTS) {
+                description = "Este e-mail já está em uso por outra conta.";
+             } else if (error.code === AuthErrorCodes.INVALID_EMAIL) {
+                description = "O formato do e-mail é inválido.";
              }
-             toast({
-                variant: "destructive",
-                title: "Falha ao Criar Usuário",
-                description: description,
-             });
+             toast({ variant: "destructive", title: "Falha ao Criar Usuário", description });
         } finally {
             setIsCreatingUser(false);
         }
     };
     
     const handleRoleChange = (role: UserRole) => {
-        // Solicitante is a base role and cannot be removed
         if (role === 'Solicitante') return;
-
-        setNewUserRoles(prev => 
-            prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]
-        );
+        setNewUserRoles(prev => prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]);
     }
 
     const getAreaName = (areaId?: string) => {
@@ -144,111 +152,50 @@ export function UserManagement() {
                         <CardDescription>Cadastre e gerencie os usuários do sistema.</CardDescription>
                     </div>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Usuário
-                            </Button>
-                        </DialogTrigger>
+                        <DialogTrigger asChild><Button><PlusCircle className="mr-2 h-4 w-4" /> Adicionar Usuário</Button></DialogTrigger>
                         <DialogContent className="sm:max-w-[480px]">
                             <DialogHeader>
                                 <DialogTitle>Adicionar Novo Usuário</DialogTitle>
-                                <DialogDescription>
-                                Preencha os dados para criar um novo acesso.
-                                </DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="name" className="text-right">
-                                        Nome
-                                    </Label>
-                                    <Input
-                                        id="name"
-                                        value={newUserName}
-                                        onChange={(e) => setNewUserName(e.target.value)}
-                                        className="col-span-3"
-                                        placeholder="Nome Completo"
-                                        disabled={isCreatingUser}
-                                    />
+                                    <Label htmlFor="name" className="text-right">Nome</Label>
+                                    <Input id="name" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} className="col-span-3" placeholder="Nome Completo" disabled={isCreatingUser} />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="email" className="text-right">
-                                        Email
-                                    </Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        value={newUserEmail}
-                                        onChange={(e) => setNewUserEmail(e.target.value)}
-                                        className="col-span-3"
-                                        placeholder="exemplo@alvoar.com"
-                                        disabled={isCreatingUser}
-                                    />
+                                    <Label htmlFor="email" className="text-right">Email</Label>
+                                    <Input id="email" type="email" value={newUserEmail} onChange={(e) => setNewUserEmail(e.target.value)} className="col-span-3" placeholder="exemplo@alvoar.com" disabled={isCreatingUser} />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="password" className="text-right">
-                                        Senha
-                                    </Label>
-                                    <Input
-                                        id="password"
-                                        type="password"
-                                        value={newUserPassword}
-                                        onChange={(e) => setNewUserPassword(e.target.value)}
-                                        className="col-span-3"
-                                        placeholder="Mínimo 6 caracteres"
-                                        disabled={isCreatingUser}
-                                    />
+                                    <Label htmlFor="password" className="text-right">Senha</Label>
+                                    <Input id="password" type="password" value={newUserPassword} onChange={(e) => setNewUserPassword(e.target.value)} className="col-span-3" placeholder="Mínimo 6 caracteres" disabled={isCreatingUser} />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label className="text-right">
-                                        Perfis
-                                    </Label>
+                                    <Label className="text-right">Perfis</Label>
                                     <div className="col-span-3 flex flex-wrap gap-2">
                                          {userRoles.map(role => (
-                                            <Button
-                                                key={role}
-                                                variant={newUserRoles.includes(role) ? "default" : "outline"}
-                                                size="sm"
-                                                onClick={() => handleRoleChange(role)}
-                                                disabled={isCreatingUser || role === 'Solicitante'}
-                                                className={role === 'Solicitante' ? 'cursor-not-allowed opacity-70' : ''}
-                                            >
+                                            <Button key={role} variant={newUserRoles.includes(role) ? "default" : "outline"} size="sm" onClick={() => handleRoleChange(role)} disabled={isCreatingUser || role === 'Solicitante'} className={role === 'Solicitante' ? 'cursor-not-allowed opacity-70' : ''}>
                                                 {role}
                                             </Button>
                                          ))}
                                     </div>
                                 </div>
                                  <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="unit" className="text-right">
-                                        Sede
-                                    </Label>
+                                    <Label htmlFor="unit" className="text-right">Sede</Label>
                                     <Select onValueChange={setNewUserUnit} value={newUserUnit} disabled={isCreatingUser}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Selecione a sede" />
-                                        </SelectTrigger>
+                                        <SelectTrigger className="col-span-3"><SelectValue placeholder="Selecione a sede" /></SelectTrigger>
                                         <SelectContent>
-                                            {units.map((unit) => (
-                                                <SelectItem key={unit} value={unit}>
-                                                    {unit}
-                                                </SelectItem>
-                                            ))}
+                                            {units.map((unit) => <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="area" className="text-right">
-                                        Área
-                                    </Label>
+                                    <Label htmlFor="area" className="text-right">Área</Label>
                                     <Select onValueChange={setNewUserAreaId} value={newUserAreaId} disabled={isCreatingUser}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Selecione a área (obrigatório para avaliadores)" />
-                                        </SelectTrigger>
+                                        <SelectTrigger className="col-span-3"><SelectValue placeholder="Selecione a área (obrigatório para avaliadores)" /></SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="none">Nenhuma</SelectItem>
-                                            {areas.map((area) => (
-                                                <SelectItem key={area.id} value={area.id}>
-                                                {area.name}
-                                                </SelectItem>
-                                            ))}
+                                            {areas.map((area) => <SelectItem key={area.id} value={area.id}>{area.name}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -264,39 +211,46 @@ export function UserManagement() {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="border rounded-lg">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Nome</TableHead>
-                                <TableHead>Email</TableHead>
-                                <TableHead>Sede</TableHead>
-                                <TableHead>Área</TableHead>
-                                <TableHead>Perfis</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {users.map((user) => (
-                                <TableRow key={user.id}>
-                                    <TableCell className="font-medium">{user.name}</TableCell>
-                                    <TableCell>{user.email}</TableCell>
-                                    <TableCell>{user.unit || 'N/A'}</TableCell>
-                                    <TableCell>{getAreaName(user.areaId)}</TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-1 flex-wrap">
-                                            {user.roles.map(role => (
-                                                <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : role === 'Diretor' ? 'default' : 'secondary'}>
-                                                    {role}
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                    </TableCell>
+                {isLoading ? (
+                    <div className="flex justify-center items-center h-40">
+                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                 ) : (
+                    <div className="border rounded-lg">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Nome</TableHead>
+                                    <TableHead>Email</TableHead>
+                                    <TableHead>Sede</TableHead>
+                                    <TableHead>Área</TableHead>
+                                    <TableHead>Perfis</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map((user) => (
+                                    <TableRow key={user.id}>
+                                        <TableCell className="font-medium">{user.name}</TableCell>
+                                        <TableCell>{user.email}</TableCell>
+                                        <TableCell>{user.unit || 'N/A'}</TableCell>
+                                        <TableCell>{getAreaName(user.areaId)}</TableCell>
+                                        <TableCell>
+                                            <div className="flex gap-1 flex-wrap">
+                                                {user.roles.map(role => (
+                                                    <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : role === 'Diretor' ? 'default' : 'secondary'}>
+                                                        {role}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                )}
             </CardContent>
         </Card>
     );
 }
+

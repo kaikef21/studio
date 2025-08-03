@@ -16,11 +16,10 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { areas, units } from "@/lib/data"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { summarizeChangeRequestForReviewer } from "@/ai/flows/summarize-change-request"
-import { useState } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Loader2, Sparkles, Upload, File as FileIcon, X } from "lucide-react"
 import {
   Select,
@@ -31,6 +30,10 @@ import {
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { db, storage, auth } from "@/lib/firebase"
+import { collection, addDoc, getDocs, query, serverTimestamp } from "firebase/firestore"
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
+import type { Area } from "@/lib/types"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -45,7 +48,13 @@ const formSchema = z.object({
     required_error: "Você precisa selecionar o tipo de mudança."
   }),
   unit: z.string({ required_error: "Você deve selecionar uma unidade." }),
+  impactedAreaIds: z.array(z.string()).min(1, "Selecione pelo menos uma área impactada."),
 })
+
+interface Unit {
+    id: string;
+    name: string;
+}
 
 export function RequestForm() {
   const { toast } = useToast()
@@ -55,6 +64,39 @@ export function RequestForm() {
   const [reviewerArea, setReviewerArea] = useState("")
   const [summary, setSummary] = useState("")
   const [attachments, setAttachments] = useState<File[]>([])
+  
+  const [areas, setAreas] = useState<Area[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
+  const [isLoadingData, setIsLoadingData] = useState(true)
+
+  const fetchData = useCallback(async () => {
+    setIsLoadingData(true);
+    try {
+        const areasQuery = query(collection(db, "areas"));
+        const unitsQuery = query(collection(db, "units"));
+
+        const [areasSnapshot, unitsSnapshot] = await Promise.all([
+            getDocs(areasQuery),
+            getDocs(unitsQuery),
+        ]);
+
+        const areasList = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
+        const unitsList = unitsSnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
+        
+        setAreas(areasList);
+        setUnits(unitsList);
+    } catch (error) {
+        console.error("Erro ao buscar áreas e unidades: ", error);
+        toast({ variant: "destructive", title: "Erro ao carregar dados", description: "Não foi possível buscar as áreas e unidades." });
+    } finally {
+        setIsLoadingData(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -64,6 +106,7 @@ export function RequestForm() {
       currentSituation: "",
       proposedChange: "",
       objective: "",
+      impactedAreaIds: [],
     },
   })
 
@@ -111,20 +154,73 @@ export function RequestForm() {
     setAttachments(prev => prev.filter(file => file.name !== fileName));
   }
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true)
-    // TODO: Upload files to Firebase Storage and get URLs
-    console.log("Files to upload:", attachments);
-    console.log("Form values:", values)
-    
-    setTimeout(() => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+        toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado. Por favor, faça login novamente." });
+        setIsSubmitting(false);
+        return;
+    }
+
+    try {
+        // 1. Upload attachments to Firebase Storage
+        const attachmentUrls = await Promise.all(
+            attachments.map(async (file) => {
+                const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
+                const snapshot = await uploadBytes(storageRef, file);
+                const downloadURL = await getDownloadURL(snapshot.ref);
+                return { name: file.name, url: downloadURL };
+            })
+        );
+        
+        // 2. Prepare request data to be saved in Firestore
+        const newRequest = {
+            ...values,
+            description: {
+                currentSituation: values.currentSituation,
+                proposedChange: values.proposedChange,
+                objective: values.objective,
+            },
+            submittedById: currentUser.uid,
+            submittedDate: serverTimestamp(),
+            status: 'Aguardando Revisão Inicial',
+            attachments: attachmentUrls,
+            timeline: [
+              {
+                userId: currentUser.uid,
+                action: 'Criou a solicitação',
+                date: new Date().toISOString(),
+                comment: 'Solicitação criada e enviada para revisão inicial.',
+              }
+            ],
+            approvals: { viability: [], committee: [], director: { status: 'Pendente' } },
+        };
+
+        // Remove redundant fields that were nested
+        delete (newRequest as any).currentSituation;
+        delete (newRequest as any).proposedChange;
+        delete (newRequest as any).objective;
+
+
+        // 3. Save new request to Firestore
+        await addDoc(collection(db, "changeRequests"), newRequest);
+
         toast({
             title: "Solicitação Enviada",
             description: "Sua solicitação foi enviada para revisão inicial do administrador.",
         })
-        router.push("/dashboard") // Redirect to dashboard after submission
+        router.push("/dashboard/requests")
+    } catch (error) {
+        console.error("Erro ao enviar solicitação: ", error);
+        toast({ variant: "destructive", title: "Erro ao Enviar", description: "Ocorreu um erro ao salvar sua solicitação. Tente novamente." });
+    } finally {
         setIsSubmitting(false)
-    }, 1500)
+    }
+  }
+
+  if (isLoadingData) {
+    return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
   }
 
   return (
@@ -152,16 +248,10 @@ export function RequestForm() {
                   <FormLabel>Unidade</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione a unidade" />
-                      </SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="Selecione a unidade" /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {units.map((unit) => (
-                        <SelectItem key={unit} value={unit}>
-                          {unit}
-                        </SelectItem>
-                      ))}
+                      {units.map((unit) => <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -223,6 +313,41 @@ export function RequestForm() {
           )}
         />
 
+        <FormField
+            control={form.control}
+            name="impactedAreaIds"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Áreas Impactadas</FormLabel>
+                    <FormDescription>Selecione todas as áreas que serão impactadas por esta mudança.</FormDescription>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-2">
+                        {areas.map((area) => (
+                            <div key={area.id} className="flex items-center space-x-2">
+                                <input
+                                    type="checkbox"
+                                    id={`area-${area.id}`}
+                                    value={area.id}
+                                    checked={field.value.includes(area.id)}
+                                    onChange={(e) => {
+                                        const newValues = e.target.checked
+                                            ? [...field.value, area.id]
+                                            : field.value.filter((id) => id !== area.id);
+                                        field.onChange(newValues);
+                                    }}
+                                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                />
+                                <label htmlFor={`area-${area.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                    {area.name}
+                                </label>
+                            </div>
+                        ))}
+                    </div>
+                     <FormMessage />
+                </FormItem>
+            )}
+        />
+
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <FormField
             control={form.control}
@@ -234,15 +359,11 @@ export function RequestForm() {
                 <FormControl>
                   <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
                     <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="Viabilidade Industrial" />
-                      </FormControl>
+                      <FormControl><RadioGroupItem value="Viabilidade Industrial" /></FormControl>
                       <FormLabel className="font-normal">Viabilidade Industrial</FormLabel>
                     </FormItem>
                     <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="Comitê de Mudanças" />
-                      </FormControl>
+                      <FormControl><RadioGroupItem value="Comitê de Mudanças" /></FormControl>
                       <FormLabel className="font-normal">Comitê de Mudanças</FormLabel>
                     </FormItem>
                   </RadioGroup>
@@ -261,15 +382,11 @@ export function RequestForm() {
                 <FormControl>
                   <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
                     <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="Permanente" />
-                      </FormControl>
+                      <FormControl><RadioGroupItem value="Permanente" /></FormControl>
                       <FormLabel className="font-normal">Permanente</FormLabel>
                     </FormItem>
                     <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl>
-                        <RadioGroupItem value="Temporária" />
-                      </FormControl>
+                      <FormControl><RadioGroupItem value="Temporária" /></FormControl>
                       <FormLabel className="font-normal">Temporária</FormLabel>
                     </FormItem>
                   </RadioGroup>
@@ -304,9 +421,7 @@ export function RequestForm() {
                       <FileIcon className="h-5 w-5 text-muted-foreground" />
                       <span className="text-sm">{file.name}</span>
                     </div>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => removeAttachment(file.name)}>
-                      <X className="h-4 w-4" />
-                    </Button>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => removeAttachment(file.name)}><X className="h-4 w-4" /></Button>
                   </li>
                 ))}
               </ul>
@@ -316,13 +431,8 @@ export function RequestForm() {
 
         <Card className="bg-muted/50">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl">
-              <Sparkles className="text-primary" />
-              Resumo com IA
-            </CardTitle>
-            <FormDescription>
-              Gere um resumo desta solicitação de mudança adaptado para a área de um revisor específico.
-            </FormDescription>
+            <CardTitle className="flex items-center gap-2 text-xl"><Sparkles className="text-primary" />Resumo com IA</CardTitle>
+            <FormDescription>Gere um resumo desta solicitação de mudança adaptado para a área de um revisor específico.</FormDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -330,16 +440,10 @@ export function RequestForm() {
                     <FormLabel>Área do Revisor</FormLabel>
                     <Select onValueChange={setReviewerArea} value={reviewerArea}>
                     <FormControl>
-                        <SelectTrigger>
-                        <SelectValue placeholder="Selecione uma área para personalizar o resumo" />
-                        </SelectTrigger>
+                        <SelectTrigger><SelectValue placeholder="Selecione uma área para personalizar o resumo" /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        {areas.map((area) => (
-                        <SelectItem key={area.id} value={area.name}>
-                            {area.name}
-                        </SelectItem>
-                        ))}
+                        {areas.map((area) => <SelectItem key={area.id} value={area.name}>{area.name}</SelectItem>)}
                     </SelectContent>
                     </Select>
                 </div>
@@ -361,7 +465,6 @@ export function RequestForm() {
             )}
           </CardContent>
         </Card>
-
 
         <Button type="submit" size="lg" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

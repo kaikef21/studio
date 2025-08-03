@@ -1,70 +1,113 @@
 
 "use client";
 
-import { useState } from "react";
-import { units as initialUnits } from "@/lib/data";
+import { useState, useEffect, useCallback } from "react";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, addDoc, doc, updateDoc, deleteDoc, query } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { PlusCircle, Pencil, Trash2, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+interface Unit {
+    id: string;
+    name: string;
+}
 
 export function UnitManagement() {
-    const [units, setUnits] = useState<string[]>(initialUnits);
+    const [units, setUnits] = useState<Unit[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-    const [editingUnit, setEditingUnit] = useState<string | null>(null);
-    const [originalUnitName, setOriginalUnitName] = useState<string | null>(null);
+    const [editingUnit, setEditingUnit] = useState<Unit | null>(null);
+    const { toast } = useToast();
 
-    const handleAddUnit = (event: React.FormEvent) => {
+    const fetchUnits = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const unitsCollection = collection(db, "units");
+            const q = query(unitsCollection);
+            const querySnapshot = await getDocs(q);
+            const unitsList = querySnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
+            setUnits(unitsList);
+        } catch (error) {
+            console.error("Erro ao buscar unidades: ", error);
+            toast({ variant: "destructive", title: "Erro ao carregar dados", description: "Não foi possível buscar as unidades." });
+        } finally {
+            setIsLoading(false);
+        }
+    }, [toast]);
+
+    useEffect(() => {
+        fetchUnits();
+    }, [fetchUnits]);
+
+    const handleAddUnit = async (event: React.FormEvent) => {
         event.preventDefault();
         const form = event.currentTarget as HTMLFormElement;
-        const newUnitNameInput = form.elements.namedItem('name') as HTMLInputElement;
-        const newUnitName = newUnitNameInput.value;
+        const newUnitName = (form.elements.namedItem('name') as HTMLInputElement).value;
 
-        if (newUnitName.trim() && !units.includes(newUnitName.trim())) {
-            const updatedUnits = [...units, newUnitName.trim()];
-            setUnits(updatedUnits);
-            initialUnits.push(newUnitName.trim()); // Update central source
+        if (!newUnitName.trim()) {
+            toast({ variant: "destructive", title: "Campo obrigatório", description: "O nome da unidade é necessário." });
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            const docRef = await addDoc(collection(db, "units"), { name: newUnitName.trim() });
+            setUnits(prev => [...prev, { id: docRef.id, name: newUnitName.trim() }]);
+            toast({ title: "Sucesso", description: "Unidade adicionada." });
             setIsAddDialogOpen(false);
+        } catch (error) {
+            console.error("Erro ao adicionar unidade: ", error);
+            toast({ variant: "destructive", title: "Erro ao salvar", description: "Não foi possível adicionar a nova unidade." });
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
-    const handleEditClick = (unit: string) => {
-        setOriginalUnitName(unit);
+    const handleEditClick = (unit: Unit) => {
         setEditingUnit(unit);
         setIsEditDialogOpen(true);
     };
 
-    const handleUpdateUnit = (event: React.FormEvent) => {
+    const handleUpdateUnit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (!editingUnit || !originalUnitName) return;
-
-        const form = event.currentTarget as HTMLFormElement;
-        const updatedUnitNameInput = form.elements.namedItem('name') as HTMLInputElement;
-        const updatedUnitName = updatedUnitNameInput.value;
+        if (!editingUnit) return;
         
-        const updatedUnits = units.map(u => u === originalUnitName ? updatedUnitName : u);
-        setUnits(updatedUnits);
-
-        const unitIndex = initialUnits.findIndex(u => u === originalUnitName);
-        if (unitIndex !== -1) {
-            initialUnits[unitIndex] = updatedUnitName;
+        const form = event.currentTarget as HTMLFormElement;
+        const updatedUnitName = (form.elements.namedItem('name') as HTMLInputElement).value;
+        
+        setIsSubmitting(true);
+        try {
+            const unitDocRef = doc(db, "units", editingUnit.id);
+            await updateDoc(unitDocRef, { name: updatedUnitName });
+            setUnits(units.map(u => u.id === editingUnit.id ? { ...u, name: updatedUnitName } : u));
+            toast({ title: "Sucesso", description: "Unidade atualizada." });
+            setIsEditDialogOpen(false);
+            setEditingUnit(null);
+        } catch (error) {
+            console.error("Erro ao atualizar unidade: ", error);
+            toast({ variant: "destructive", title: "Erro ao salvar", description: "Não foi possível atualizar a unidade." });
+        } finally {
+            setIsSubmitting(false);
         }
-
-        setIsEditDialogOpen(false);
-        setEditingUnit(null);
-        setOriginalUnitName(null);
     };
 
-    const handleDeleteUnit = (unitToDelete: string) => {
-        setUnits(units.filter(u => u !== unitToDelete));
-        const unitIndex = initialUnits.findIndex(u => u === unitToDelete);
-        if (unitIndex !== -1) {
-            initialUnits.splice(unitIndex, 1);
+    const handleDeleteUnit = async (unitId: string) => {
+        try {
+            await deleteDoc(doc(db, "units", unitId));
+            setUnits(units.filter(u => u.id !== unitId));
+            toast({ title: "Sucesso", description: "Unidade excluída." });
+        } catch (error) {
+            console.error("Erro ao excluir unidade: ", error);
+            toast({ variant: "destructive", title: "Erro ao excluir", description: "Não foi possível excluir a unidade." });
         }
     };
 
@@ -86,26 +129,18 @@ export function UnitManagement() {
                             <form onSubmit={handleAddUnit}>
                                 <DialogHeader>
                                     <DialogTitle>Adicionar Nova Unidade</DialogTitle>
-                                    <DialogDescription>
-                                        Crie uma nova unidade (sede) para o sistema.
-                                    </DialogDescription>
                                 </DialogHeader>
                                 <div className="grid gap-4 py-4">
                                     <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="name" className="text-right">
-                                            Nome
-                                        </Label>
-                                        <Input
-                                            id="name"
-                                            name="name"
-                                            className="col-span-3"
-                                            placeholder="ex: Alvoar São Paulo"
-                                            required
-                                        />
+                                        <Label htmlFor="name" className="text-right">Nome</Label>
+                                        <Input id="name" name="name" className="col-span-3" placeholder="ex: Alvoar São Paulo" required />
                                     </div>
                                 </div>
                                 <DialogFooter>
-                                    <Button type="submit">Salvar Unidade</Button>
+                                    <Button type="submit" disabled={isSubmitting}>
+                                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        Salvar Unidade
+                                    </Button>
                                 </DialogFooter>
                             </form>
                         </DialogContent>
@@ -113,51 +148,53 @@ export function UnitManagement() {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="border rounded-lg">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Nome da Unidade</TableHead>
-                                <TableHead className="w-[100px] text-right">Ações</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {units.map((unit) => (
-                                <TableRow key={unit}>
-                                    <TableCell className="font-medium">{unit}</TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <Button variant="outline" size="icon" onClick={() => handleEditClick(unit)}>
-                                                <Pencil className="h-4 w-4" />
-                                                <span className="sr-only">Editar</span>
-                                            </Button>
-                                             <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button variant="destructive" size="icon">
-                                                        <Trash2 className="h-4 w-4" />
-                                                        <span className="sr-only">Excluir</span>
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Essa ação não pode ser desfeita. Isso irá excluir permanentemente a unidade.
-                                                    </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteUnit(unit)}>Continuar</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </div>
-                                    </TableCell>
+                {isLoading ? (
+                    <div className="flex justify-center items-center h-40">
+                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                ) : (
+                    <div className="border rounded-lg">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Nome da Unidade</TableHead>
+                                    <TableHead className="w-[100px] text-right">Ações</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
+                            </TableHeader>
+                            <TableBody>
+                                {units.map((unit) => (
+                                    <TableRow key={unit.id}>
+                                        <TableCell className="font-medium">{unit.name}</TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex justify-end gap-2">
+                                                <Button variant="outline" size="icon" onClick={() => handleEditClick(unit)}>
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                 <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <Button variant="destructive" size="icon">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                        <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                                        <AlertDialogDescription>Essa ação não pode ser desfeita. Isso irá excluir permanentemente a unidade.</AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteUnit(unit.id)}>Continuar</AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                )}
                 
                 <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                      <DialogContent>
@@ -167,14 +204,11 @@ export function UnitManagement() {
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="edit-name" className="text-right">
-                                        Nome
-                                    </Label>
+                                    <Label htmlFor="edit-name" className="text-right">Nome</Label>
                                     <Input
                                         id="edit-name"
                                         name="name"
-                                        value={editingUnit || ''}
-                                        onChange={(e) => setEditingUnit(e.target.value)}
+                                        defaultValue={editingUnit?.name || ''}
                                         className="col-span-3"
                                         required
                                     />
@@ -182,12 +216,14 @@ export function UnitManagement() {
                             </div>
                             <DialogFooter>
                                 <Button type="button" variant="ghost" onClick={() => setIsEditDialogOpen(false)}>Cancelar</Button>
-                                <Button type="submit">Salvar Alterações</Button>
+                                <Button type="submit" disabled={isSubmitting}>
+                                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                  Salvar Alterações
+                                </Button>
                             </DialogFooter>
                         </form>
                     </DialogContent>
                 </Dialog>
-
             </CardContent>
         </Card>
     );
