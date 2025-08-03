@@ -205,7 +205,7 @@ export function RequestForm() {
             })
         );
         
-        const newRequestData: Omit<ChangeRequest, 'id' | 'submittedDate'> & { submittedDate: any } = {
+        const newRequestData = {
             title: values.title,
             justification: values.justification,
             description: {
@@ -487,5 +487,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
