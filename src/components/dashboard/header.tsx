@@ -60,7 +60,7 @@ export function Header() {
   const { currentUser, isLoading } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
-  const canViewSettings = !isLoading && !!currentUser?.roles.includes('SGI/Admin');
+  const canViewSettings = !isLoading && currentUser?.roles.includes('SGI/Admin');
 
   const translateSegment = (segment: string) => {
     switch (segment) {

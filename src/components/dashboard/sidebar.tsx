@@ -34,7 +34,8 @@ export function Sidebar() {
     
     const areSettingsActive = pathname.startsWith("/dashboard/settings");
 
-    const canViewSettings = !isLoading && !!currentUser?.roles.includes('SGI/Admin');
+    // This is the crucial bit. We only render the settings link if loading is complete AND the user is an admin.
+    const canViewSettings = !isLoading && currentUser?.roles.includes('SGI/Admin');
   
     return (
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">

@@ -37,13 +37,13 @@ export default function SettingsLayout({
   const { currentUser, isLoading } = useUserContext();
 
   useEffect(() => {
-    // Apenas redireciona se o carregamento terminou e o usuário NÃO é admin
+    // Only redirect if loading is complete and the user is NOT an admin
     if (!isLoading && !currentUser?.roles.includes('SGI/Admin')) {
       router.push('/dashboard');
     }
   }, [currentUser, isLoading, router]);
 
-  // Enquanto carrega, mostra um spinner
+  // While loading, show a spinner
   if (isLoading) {
     return (
         <div className="flex flex-col items-center justify-center p-8 text-center">
@@ -54,7 +54,8 @@ export default function SettingsLayout({
     );
   }
 
-  // Se o carregamento terminou e o usuário não é admin (ele será redirecionado, mas podemos mostrar uma mensagem)
+  // If loading is done and the user is not an admin, they will be redirected. 
+  // We can show a message in the meantime.
   if (!currentUser?.roles.includes('SGI/Admin')) {
      return (
         <div className="flex flex-col items-center justify-center p-8 text-center">
@@ -69,7 +70,7 @@ export default function SettingsLayout({
     );
   }
   
-  // Se o carregamento terminou e o usuário é admin, mostra o conteúdo
+  // If loading is done and user is an admin, show the content
   return (
     <div className="space-y-6">
        <div>
