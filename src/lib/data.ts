@@ -2,12 +2,9 @@
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
-  { id: 'user-1', name: 'Alice Johnson', email: 'alice@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-1', role: 'user' },
-  { id: 'user-2', name: 'Bob Williams', email: 'bob@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-2', role: 'user' },
-  { id: 'user-3', name: 'Charlie Brown', email: 'charlie@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-7', role: 'user' },
-  { id: 'user-4', name: 'Diana Prince (Admin)', email: 'diana@example.com', avatarUrl: 'https://placehold.co/100x100', role: 'admin' },
-  { id: 'user-5', name: 'Kaique Paula', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', role: 'admin' },
-  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', role: 'user' },
+ 
+  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', role: 'admin', areaId: 'area-1' },
+  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', role: 'user', areaId: 'area-2' },
 ];
 
 export const areas: Area[] = [
@@ -48,7 +45,7 @@ export const changeRequests: ChangeRequest[] = [
     attachments: [{ name: 'Especificacao_Tecnica.pdf', url: '#' }],
     timeline: [
       { id: 'event-1', user: users[0], action: 'Enviou a Solicitação de Mudança', date: '2023-10-26T10:00:00Z' },
-      { id: 'event-admin', user: users.find(u => u.id === 'user-4')!, action: 'Aprovou a revisão inicial', date: '2023-10-26T12:00:00Z', comment: 'Fluxo iniciado. Áreas de viabilidade notificadas.'},
+      { id: 'event-admin', user: users[0], action: 'Aprovou a revisão inicial', date: '2023-10-26T12:00:00Z', comment: 'Fluxo iniciado. Áreas de viabilidade notificadas.'},
       { id: 'event-2', user: users[1], action: 'Aprovou (Manufatura)', date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
     ],
     approvals: {
@@ -73,28 +70,28 @@ export const changeRequests: ChangeRequest[] = [
         proposedChange: 'Adotar nova embalagem Tetra Pak, mais leve e com design moderno. A mudança requer ajustes na máquina empacotadora e atualização de todos os materiais de marketing.',
         objective: 'Reduzir o custo do material da embalagem em 10% por unidade e aumentar o apelo visual do produto no ponto de venda.'
     },
-    submittedBy: users[2],
+    submittedBy: users[1],
     submittedDate: '2023-11-01T14:30:00Z',
     status: 'Aprovado',
     workflow: 'Comitê de Mudanças',
     impactedAreaIds: ['area-4', 'area-5', 'area-7'],
     attachments: [{ name: 'Design_Nova_Embalagem.jpg', url: '#' }],
     timeline: [
-      { id: 'event-3', user: users[2], action: 'Enviou a Solicitação de Mudança', date: '2023-11-01T14:30:00Z' },
-      { id: 'event-admin2', user: users.find(u => u.id === 'user-4')!, action: 'Aprovou a revisão inicial', date: '2023-11-01T15:00:00Z' },
-      { id: 'event-4', user: users[3], action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
+      { id: 'event-3', user: users[1], action: 'Enviou a Solicitação de Mudança', date: '2023-11-01T14:30:00Z' },
+      { id: 'event-admin2', user: users[0], action: 'Aprovou a revisão inicial', date: '2023-11-01T15:00:00Z' },
+      { id: 'event-4', user: users[1], action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       { id: 'event-5', user: users[1], action: 'Aprovou (Logística)', date: '2023-11-02T13:00:00Z' },
       { id: 'event-6', user: users[0], action: 'Aprovou (Controle de Qualidade)', date: '2023-11-03T10:00:00Z' },
-      { id: 'event-7', user: users.find(u => u.id === 'user-4')!, action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
+      { id: 'event-7', user: users[0], action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     ],
     approvals: {
       viability: [],
       committee: [
         { areaId: 'area-4', areaName: 'Logística', status: 'Aprovado', user: users[1], date: '2023-11-02T13:00:00Z' },
         { areaId: 'area-5', areaName: 'Controle de Qualidade', status: 'Aprovado', user: users[0], date: '2023-11-03T10:00:00Z' },
-        { areaId: 'area-7', areaName: 'Marketing', status: 'Aprovado', user: users[3], date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
+        { areaId: 'area-7', areaName: 'Marketing', status: 'Aprovado', user: users[1], date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       ],
-      director: { status: 'Aprovado', user: users.find(u => u.id === 'user-8') || users[3], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
+      director: { status: 'Aprovado', user: users[0], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     },
     type: 'Temporária',
     unit: 'Alvoar Lagoa da Prata',
@@ -139,7 +136,7 @@ export const getRequestById = (id: string): ChangeRequest | undefined => {
   }
 
   // Garantir que as listas de aprovação estejam preenchidas com base nas áreas impactadas
-  const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
+  const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area;
 
   const getApprovalsForAreaType = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
     return impactedAreasDetails
