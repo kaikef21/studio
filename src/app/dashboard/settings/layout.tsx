@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building, Users, Library, Loader2 } from 'lucide-react';
+import { Building, Users, Library, Loader2, ShieldAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUserContext } from '@/context/user-context';
 import React, { useEffect } from 'react';
@@ -37,38 +37,29 @@ export default function SettingsLayout({
   const { currentUser, isLoading } = useUserContext();
 
   useEffect(() => {
-    // Wait until authentication status is resolved
-    if (isLoading) {
-      return;
-    }
-
-    // If user is not an admin, redirect them away from settings
-    if (currentUser?.role !== 'admin') {
+    if (!isLoading && currentUser?.role !== 'admin') {
       router.push('/dashboard');
     }
   }, [currentUser, isLoading, router]);
 
-  // Render a loading state while we check permissions.
   if (isLoading) {
     return (
-        <div className="flex h-full w-full items-center justify-center p-8">
-            <div className="flex items-center gap-4 text-lg">
-                <Loader2 className="h-6 w-6 animate-spin" />
-                <p>Verificando permissões...</p>
-            </div>
+        <div className="flex flex-col items-center justify-center p-8 text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+            <h2 className="text-xl font-semibold">Verificando Permissões</h2>
+            <p className="text-muted-foreground">Aguarde um momento...</p>
         </div>
     );
   }
 
-  // If loading is complete and user is not an admin, show an access denied message
-  // while the redirect is in progress.
-  if (!isLoading && currentUser?.role !== 'admin') {
+  if (currentUser?.role !== 'admin') {
      return (
-        <div className="flex h-full w-full items-center justify-center p-8">
+        <div className="flex flex-col items-center justify-center p-8 text-center">
             <Alert variant="destructive" className="max-w-md">
+                <ShieldAlert className="h-4 w-4" />
                 <AlertTitle>Acesso Negado</AlertTitle>
                 <AlertDescription>
-                    Você não tem permissão para acessar esta página. Redirecionando...
+                    Você não tem permissão para acessar esta página. Você será redirecionado para o painel.
                 </AlertDescription>
             </Alert>
         </div>

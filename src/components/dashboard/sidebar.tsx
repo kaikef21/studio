@@ -27,22 +27,13 @@ const navItems = [
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
 ]
 
-const settingsItems = [
-    { href: "/dashboard/settings/areas", icon: Library, label: "Áreas" },
-    { href: "/dashboard/settings/units", icon: Building, label: "Unidades" },
-    { href: "/dashboard/settings/users", icon: Users, label: "Usuários" },
-]
-
 export function Sidebar() {
     const pathname = usePathname();
-    const { currentUser } = useUserContext();
+    const { currentUser, isLoading } = useUserContext();
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
-        if (href.startsWith("/dashboard/settings")) {
-            return pathname.startsWith(href);
-        }
-        return pathname.startsWith(href) && !pathname.includes("/settings/");
+        return pathname.startsWith(href);
     }
     
     const areSettingsActive = pathname.startsWith("/dashboard/settings");
@@ -67,7 +58,7 @@ export function Sidebar() {
                                     href={item.href}
                                     className={cn(
                                         "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                        isActive(item.href)
+                                        isActive(item.href) && !areSettingsActive
                                         ? "bg-accent text-accent-foreground"
                                         : "text-muted-foreground hover:text-foreground"
                                     )}
@@ -79,7 +70,7 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
-                    {currentUser?.role === 'admin' && (
+                    {!isLoading && currentUser?.role === 'admin' && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Link
