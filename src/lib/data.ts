@@ -1,13 +1,22 @@
-
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
-// Os dados agora serão gerenciados por um banco de dados. 
+// Os dados agora serão gerenciados por um banco de dados.
 // Estas listas estão vazias e serão preenchidas dinamicamente.
 export let users: User[] = [];
 
-export let areas: Area[] = [];
+export let areas: Area[] = [
+    { id: 'area-1', name: 'Engenharia de Produto', type: 'Viabilidade Industrial' },
+    { id: 'area-2', name: 'Manufatura', type: 'Viabilidade Industrial' },
+    { id: 'area-3', name: 'Qualidade', type: 'Comitê de Mudanças' },
+    { id: 'area-4', name: 'Logística', type: 'Comitê de Mudanças' },
+    { id: 'area-5', name: 'Finanças', type: 'Comitê de Mudanças' }
+];
 
-export let units: string[] = [];
+export let units: string[] = [
+    'Alvoar - Matriz (SP)',
+    'Alvoar - Filial (RJ)',
+    'Alvoar - Centro de Distribuição (MG)'
+];
 
 export let changeRequests: ChangeRequest[] = [];
 

@@ -24,7 +24,7 @@ export function AreaManagement() {
         const form = event.currentTarget as HTMLFormElement;
         const newAreaNameInput = form.elements.namedItem('name') as HTMLInputElement;
         const newAreaName = newAreaNameInput.value;
-        const newAreaTypeInput = form.elements.namedItem('type') as HTMLInputElement;
+        const newAreaTypeInput = form.elements.namedItem('type') as HTMLSelectElement;
         const newAreaType = newAreaTypeInput.value;
 
         if (newAreaName.trim() && newAreaType.trim()) {
@@ -33,7 +33,9 @@ export function AreaManagement() {
                 name: newAreaName.trim(),
                 type: newAreaType as Area['type'],
             };
-            setAreas([...areas, newArea]);
+            const updatedAreas = [...areas, newArea];
+            setAreas(updatedAreas);
+            initialAreas.push(newArea); // Update the central source
             setIsAddDialogOpen(false);
         }
     };
@@ -50,14 +52,27 @@ export function AreaManagement() {
         const form = event.currentTarget as HTMLFormElement;
         const updatedAreaNameInput = form.elements.namedItem('name') as HTMLInputElement;
         const updatedAreaName = updatedAreaNameInput.value;
+        const updatedAreaTypeInput = form.elements.namedItem('type') as HTMLSelectElement;
+        const updatedAreaType = updatedAreaTypeInput.value as Area['type'];
+
+        const updatedAreas = areas.map(a => a.id === editingArea.id ? { ...a, name: updatedAreaName, type: updatedAreaType } : a);
+        setAreas(updatedAreas);
         
-        setAreas(areas.map(a => a.id === editingArea.id ? { ...a, name: updatedAreaName } : a));
+        const areaIndex = initialAreas.findIndex(a => a.id === editingArea.id);
+        if (areaIndex !== -1) {
+            initialAreas[areaIndex] = { ...initialAreas[areaIndex], name: updatedAreaName, type: updatedAreaType };
+        }
+        
         setIsEditDialogOpen(false);
         setEditingArea(null);
     };
     
     const handleDeleteArea = (areaId: string) => {
         setAreas(areas.filter(a => a.id !== areaId));
+        const areaIndex = initialAreas.findIndex(a => a.id === areaId);
+        if (areaIndex !== -1) {
+            initialAreas.splice(areaIndex, 1);
+        }
     };
 
     return (
@@ -104,6 +119,7 @@ export function AreaManagement() {
                                             name="type"
                                             className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                                             required
+                                            defaultValue=""
                                         >
                                             <option value="" disabled>Selecione o tipo</option>
                                             <option value="Viabilidade Industrial">Viabilidade Industrial</option>
@@ -186,6 +202,21 @@ export function AreaManagement() {
                                         className="col-span-3"
                                         required
                                     />
+                                </div>
+                                 <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="edit-type" className="text-right">
+                                        Tipo
+                                    </Label>
+                                     <select
+                                        id="edit-type"
+                                        name="type"
+                                        className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        required
+                                        defaultValue={editingArea?.type}
+                                    >
+                                        <option value="Viabilidade Industrial">Viabilidade Industrial</option>
+                                        <option value="Comitê de Mudanças">Comitê de Mudanças</option>
+                                    </select>
                                 </div>
                             </div>
                             <DialogFooter>

@@ -26,7 +26,9 @@ export function UnitManagement() {
         const newUnitName = newUnitNameInput.value;
 
         if (newUnitName.trim() && !units.includes(newUnitName.trim())) {
-            setUnits([...units, newUnitName.trim()]);
+            const updatedUnits = [...units, newUnitName.trim()];
+            setUnits(updatedUnits);
+            initialUnits.push(newUnitName.trim()); // Update central source
             setIsAddDialogOpen(false);
         }
     };
@@ -45,7 +47,14 @@ export function UnitManagement() {
         const updatedUnitNameInput = form.elements.namedItem('name') as HTMLInputElement;
         const updatedUnitName = updatedUnitNameInput.value;
         
-        setUnits(units.map(u => u === originalUnitName ? updatedUnitName : u));
+        const updatedUnits = units.map(u => u === originalUnitName ? updatedUnitName : u);
+        setUnits(updatedUnits);
+
+        const unitIndex = initialUnits.findIndex(u => u === originalUnitName);
+        if (unitIndex !== -1) {
+            initialUnits[unitIndex] = updatedUnitName;
+        }
+
         setIsEditDialogOpen(false);
         setEditingUnit(null);
         setOriginalUnitName(null);
@@ -53,6 +62,10 @@ export function UnitManagement() {
 
     const handleDeleteUnit = (unitToDelete: string) => {
         setUnits(units.filter(u => u !== unitToDelete));
+        const unitIndex = initialUnits.findIndex(u => u === unitToDelete);
+        if (unitIndex !== -1) {
+            initialUnits.splice(unitIndex, 1);
+        }
     };
 
     return (
