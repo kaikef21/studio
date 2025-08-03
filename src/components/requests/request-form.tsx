@@ -190,18 +190,20 @@ export function RequestForm() {
       uploadTask.on(
         "state_changed",
         (snapshot) => {
+           // Opcional: pode ser usado para exibir uma barra de progresso
            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
            console.log(`Upload de ${file.name} está ${progress.toFixed(2)}% concluído`);
         },
         (error) => {
           console.error(`Falha no upload de ${file.name}:`, error);
-          reject(error);
+          reject(error); // Rejeita a promessa em caso de erro
         },
         async () => {
           try {
             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-            resolve({ name: file.name, url: downloadURL });
+            resolve({ name: file.name, url: downloadURL }); // Resolve a promessa com o objeto de anexo
           } catch (error) {
+            console.error(`Falha ao obter URL de download para ${file.name}:`, error);
             reject(error);
           }
         }
@@ -211,6 +213,7 @@ export function RequestForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
+  
     if (!currentUser) {
       toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
       setIsSubmitting(false);
@@ -218,16 +221,20 @@ export function RequestForm() {
     }
   
     try {
+      // 1. Upload de anexos (se houver)
+      let uploadedAttachments: { name: string; url: string }[] = [];
+      if (attachments.length > 0) {
+        console.log("Iniciando upload de anexos...");
+        const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
+        uploadedAttachments = await Promise.all(uploadPromises);
+        console.log("Upload de anexos concluído.");
+      }
+  
+      // 2. Preparar os dados da solicitação para o Firestore
       const userDocRef = doc(db, "users", currentUser.id);
       const userDoc = await getDoc(userDocRef);
       if (!userDoc.exists()) throw new Error("Perfil do usuário não encontrado.");
       const userData = userDoc.data() as User;
-  
-      let uploadedAttachments: { name: string; url: string }[] = [];
-      if (attachments.length > 0) {
-        const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
-        uploadedAttachments = await Promise.all(uploadPromises);
-      }
   
       const newRequestData: Omit<ChangeRequest, "id"> = {
         title: values.title,
@@ -261,7 +268,10 @@ export function RequestForm() {
         unit: values.unit,
       };
   
+      // 3. Salvar a solicitação no Firestore
+      console.log("Salvando solicitação no Firestore...");
       await addDoc(collection(db, "changeRequests"), newRequestData);
+      console.log("Solicitação salva com sucesso.");
   
       toast({
         title: "Solicitação Enviada",
@@ -274,12 +284,14 @@ export function RequestForm() {
       toast({
         variant: "destructive",
         title: "Erro ao Enviar",
-        description: `Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.`,
+        description: "Ocorreu um erro ao salvar sua solicitação. Por favor, tente novamente.",
       });
     } finally {
+      // 4. Garantir que o estado de carregamento seja desativado
       setIsSubmitting(false);
     }
   }
+  
 
   if (isLoadingData) {
     return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
