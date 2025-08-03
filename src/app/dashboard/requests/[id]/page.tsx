@@ -1,8 +1,9 @@
 
 "use client";
 
-import { getRequestById, users, areas } from "@/lib/data";
-import { notFound } from "next/navigation";
+import { useState } from "react";
+import { getRequestById, users, areas, changeRequests } from "@/lib/data";
+import { notFound, useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -18,18 +19,18 @@ import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, Gant
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
-import type { ChangeRequestStatus, Area, AreaApproval, ApprovalStatus } from "@/lib/types";
+import type { ChangeRequest, ChangeRequestStatus, Area, AreaApproval, ApprovalStatus } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useUserContext } from "@/context/user-context";
+import { useToast } from "@/hooks/use-toast";
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
     'Em Aprovação': 'bg-blue-500',
     'Rejeitado': 'bg-red-500',
-    'Aguardando Revisão Inicial': 'bg-gray-500',
+    'Aguardando Revisão Inicial': 'bg-yellow-500',
 }
 
 const approvalStatusIcon: Record<ApprovalStatus, React.ReactElement> = {
@@ -56,16 +57,48 @@ function ApprovalStage({ title, approvals }: { title: string, approvals: AreaApp
     )
 }
 
-function AdminInitialReviewCard({ request }: { request: any }) {
+function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeRequest, onUpdateRequest: (updatedRequest: ChangeRequest) => void }) {
     const { currentUser } = useUserContext();
+    const { toast } = useToast();
+    const [comments, setComments] = useState("");
+
     // This component will only be shown for the Admin for requests awaiting initial review.
-    // In a real app, we'd have role-based access control.
-    if (request.status !== 'Aguardando Revisão Inicial' || currentUser?.id !== 'user-4') {
+    if (request.status !== 'Aguardando Revisão Inicial' || !currentUser?.roles.includes('SGI/Admin')) {
         return null;
     }
 
+    const handleInitialReview = (newStatus: 'Em Aprovação' | 'Rejeitado') => {
+        if (!currentUser) return;
+
+        const updatedRequest: ChangeRequest = {
+            ...request,
+            status: newStatus,
+            timeline: [
+                ...request.timeline,
+                {
+                    id: `event-${Date.now()}`,
+                    user: currentUser,
+                    action: newStatus === 'Em Aprovação' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
+                    date: new Date().toISOString(),
+                    comment: comments || (newStatus === 'Rejeitado' ? 'Rejeitado na revisão inicial pelo administrador.' : 'Fluxo de aprovação iniciado.'),
+                }
+            ]
+        };
+
+        const requestIndex = changeRequests.findIndex(r => r.id === request.id);
+        if (requestIndex !== -1) {
+            changeRequests[requestIndex] = updatedRequest;
+        }
+
+        onUpdateRequest(updatedRequest);
+        toast({
+            title: "Revisão Concluída",
+            description: `A solicitação foi ${newStatus === 'Em Aprovação' ? 'aprovada para o próximo estágio' : 'rejeitada'}.`,
+        });
+    };
+
     return (
-        <Card className="bg-yellow-50 border-yellow-200">
+        <Card className="bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800/50">
             <CardHeader>
                 <CardTitle>Revisão Inicial do Administrador</CardTitle>
                 <CardDescription>A solicitação precisa ser aprovada para iniciar o fluxo de avaliação das áreas.</CardDescription>
@@ -73,7 +106,7 @@ function AdminInitialReviewCard({ request }: { request: any }) {
             <CardContent className="space-y-4">
                 <div>
                     <Label htmlFor="admin-comments">Comentários (Opcional)</Label>
-                    <Textarea id="admin-comments" placeholder="Adicione comentários ou instruções para as áreas..." />
+                    <Textarea id="admin-comments" placeholder="Adicione comentários ou instruções para as áreas..." value={comments} onChange={(e) => setComments(e.target.value)} />
                 </div>
                  <div>
                     <Label>Prazo para Avaliação</Label>
@@ -81,10 +114,10 @@ function AdminInitialReviewCard({ request }: { request: any }) {
                     {/* Date picker would go here */}
                 </div>
                 <div className="flex gap-4">
-                    <Button variant="destructive" className="w-full">
+                    <Button variant="destructive" className="w-full" onClick={() => handleInitialReview('Rejeitado')}>
                         <XCircle className="mr-2" /> Rejeitar Solicitação
                     </Button>
-                    <Button className="w-full bg-green-600 hover:bg-green-700">
+                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleInitialReview('Em Aprovação')}>
                         <CheckCircle className="mr-2" /> Iniciar Fluxo de Aprovação
                     </Button>
                 </div>
@@ -98,7 +131,7 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
     const { currentUser } = useUserContext();
     const allPreviousStepsApproved = approval.allPreviousStepsApproved;
 
-    const canDirectorApprove = currentUser?.areaId === 'area-8';
+    const canDirectorApprove = currentUser?.roles.includes('Diretor');
 
     return (
         <Card>
@@ -155,10 +188,17 @@ function DirectorApprovalCard({ approval }: { approval: any }) {
 
 
 export default function RequestDetailPage({ params }: { params: { id: string } }) {
-  const request = getRequestById(params.id);
+  const router = useRouter();
+  const initialRequest = getRequestById(params.id);
+  
+  const [request, setRequest] = useState(initialRequest);
 
   if (!request) {
     notFound();
+  }
+
+  const handleUpdateRequest = (updatedRequest: ChangeRequest) => {
+      setRequest(updatedRequest);
   }
 
   const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
@@ -212,7 +252,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           </CardContent>
         </Card>
         
-        <AdminInitialReviewCard request={request} />
+        <AdminInitialReviewCard request={request} onUpdateRequest={handleUpdateRequest} />
 
         {request.status !== 'Aguardando Revisão Inicial' && (
           <>
