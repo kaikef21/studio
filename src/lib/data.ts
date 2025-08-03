@@ -2,20 +2,55 @@
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
-  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-1', unit: 'Alvoar Itapetinga' },
-  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Solicitante', 'Avaliador'], areaId: 'area-2', unit: 'Alvoar Itapetinga' },
-  { id: 'user-7', name: 'Vinicius', email: 'vinicius@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['Diretor'], areaId: 'area-8', unit: 'Alvoar Itapetinga' },
+  { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-sgi', unit: 'Alvoar Itapetinga' },
+  { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Solicitante', 'Avaliador'], areaId: 'area-producao', unit: 'Alvoar Itapetinga' },
+  { id: 'user-7', name: 'Vinicius', email: 'vinicius@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['Diretor'], areaId: 'area-diretoria', unit: 'Alvoar Itapetinga' },
 ];
 
 export const areas: Area[] = [
-  { id: 'area-1', name: 'Engenharia de Processos', type: 'Viabilidade Industrial' },
-  { id: 'area-2', name: 'Manufatura', type: 'Viabilidade Industrial' },
-  { id: 'area-3', name: 'Segurança do Trabalho', type: 'Viabilidade Industrial' },
-  { id: 'area-4', name: 'Logística', type: 'Comitê de Mudanças' },
-  { id: 'area-5', name: 'Controle de Qualidade', type: 'Comitê de Mudanças' },
-  { id: 'area-6', name: 'TI', type: 'Comitê de Mudanças' },
-  { id: 'area-7', name: 'Marketing', type: 'Comitê de Mudanças' },
-  { id: 'area-8', name: 'Diretoria', type: 'Comitê de Mudanças' },
+  // Viabilidade Industrial
+  { id: 'area-pd-produtos-vi', name: 'P&D - Produtos', type: 'Viabilidade Industrial' },
+  { id: 'area-pd-embalagens-vi', name: 'P&D - Embalagens', type: 'Viabilidade Industrial' },
+  { id: 'area-pd-regulatorios-vi', name: 'P&D - Assuntos Regulatórios', type: 'Viabilidade Industrial' },
+  { id: 'area-sif-vi', name: 'SIF - Serviço de Inspeção Federal (MAPA)', type: 'Viabilidade Industrial' },
+  { id: 'area-pcp-vi', name: 'PCP', type: 'Viabilidade Industrial' },
+  { id: 'area-producao-vi', name: 'Produção', type: 'Viabilidade Industrial' },
+  { id: 'area-qualidade-vi', name: 'Controle de Qualidade', type: 'Viabilidade Industrial' },
+  { id: 'area-sgi-vi', name: 'SGI - Sistema de Gestão Integrada', type: 'Viabilidade Industrial' },
+  { id: 'area-meio-ambiente-vi', name: 'Meio Ambiente', type: 'Viabilidade Industrial' },
+  { id: 'area-manutencao-vi', name: 'Manutenção Industrial', type: 'Viabilidade Industrial' },
+  { id: 'area-projetos-vi', name: 'Projetos Industriais', type: 'Viabilidade Industrial' },
+  { id: 'area-sst-vi', name: 'Saúde e Segurança do Trabalho', type: 'Viabilidade Industrial' },
+
+  // Comitê de Mudanças
+  { id: 'area-pd-produtos-cm', name: 'P&D - Produtos', type: 'Comitê de Mudanças' },
+  { id: 'area-pd-embalagens-cm', name: 'P&D - Embalagens', type: 'Comitê de Mudanças' },
+  { id: 'area-pd-regulatorios-cm', name: 'P&D - Assuntos Regulatórios', type: 'Comitê de Mudanças' },
+  { id: 'area-sif-cm', name: 'SIF - Serviço de Inspeção Federal (MAPA)', type: 'Comitê de Mudanças' },
+  { id: 'area-pcp-cm', name: 'PCP', type: 'Comitê de Mudanças' },
+  { id: 'area-producao-cm', name: 'Produção', type: 'Comitê de Mudanças' },
+  { id: 'area-qualidade-cm', name: 'Controle de Qualidade', type: 'Comitê de Mudanças' },
+  { id: 'area-sgi-cm', name: 'SGI - Sistema de Gestão Integrada', type: 'Comitê de Mudanças' },
+  { id: 'area-meio-ambiente-cm', name: 'Meio Ambiente', type: 'Comitê de Mudanças' },
+  { id: 'area-manutencao-cm', name: 'Manutenção Industrial', type: 'Comitê de Mudanças' },
+  { id: 'area-projetos-cm', name: 'Projetos Industriais', type: 'Comitê de Mudanças' },
+  { id: 'area-sst-cm', name: 'Saúde e Segurança do Trabalho', type: 'Comitê de Mudanças' },
+  { id: 'area-marketing-cm', name: 'Marketing', type: 'Comitê de Mudanças' },
+  { id: 'area-captacao-cm', name: 'Captação e Fomento', type: 'Comitê de Mudanças' },
+  { id: 'area-compras-cm', name: 'Compras', type: 'Comitê de Mudanças' },
+  { id: 'area-almoxarifados-cm', name: 'Almoxarifados', type: 'Comitê de Mudanças' },
+  { id: 'area-armazenamento-cm', name: 'Armazenamento Geral (Produto Acabado)', type: 'Comitê de Mudanças' },
+  { id: 'area-transporte-cm', name: 'Transporte e Distribuição (Produto Acabado)', type: 'Comitê de Mudanças' },
+  { id: 'area-faturamento-cm', name: 'Faturamento', type: 'Comitê de Mudanças' },
+  { id: 'area-vendas-cm', name: 'Vendas', type: 'Comitê de Mudanças' },
+  { id: 'area-comex-cm', name: 'Comércio Exterior', type: 'Comitê de Mudanças' },
+  { id: 'area-ti-cm', name: 'Tecnologia da Informação', type: 'Comitê de Mudanças' },
+  { id: 'area-inovacao-cm', name: 'Inovação Digital', type: 'Comitê de Mudanças' },
+  { id: 'area-fiscal-cm', name: 'Fiscal e Contábil', type: 'Comitê de Mudanças' },
+  { id: 'area-custos-cm', name: 'Custos e Gestão de Resultados', type: 'Comitê de Mudanças' },
+  { id: 'area-juridico-cm', name: 'Jurídico', type: 'Comitê de Mudanças' },
+  { id: 'area-rh-cm', name: 'Recursos Humanos', type: 'Comitê de Mudanças' },
+  { id: 'area-diretoria', name: 'Diretoria', type: 'Comitê de Mudanças' },
 ];
 
 export const units: string[] = [
@@ -41,18 +76,18 @@ export const changeRequests: ChangeRequest[] = [
     submittedDate: '2023-10-26T10:00:00Z',
     status: 'Em Aprovação',
     workflow: 'Viabilidade Industrial',
-    impactedAreaIds: ['area-1', 'area-2', 'area-3'],
+    impactedAreaIds: ['area-projetos-vi', 'area-producao-vi', 'area-sst-vi'],
     attachments: [{ name: 'Especificacao_Tecnica.pdf', url: '#' }],
     timeline: [
       { id: 'event-1', user: users[0], action: 'Enviou a Solicitação de Mudança', date: '2023-10-26T10:00:00Z' },
       { id: 'event-admin', user: users[0], action: 'Aprovou a revisão inicial', date: '2023-10-26T12:00:00Z', comment: 'Fluxo iniciado. Áreas de viabilidade notificadas.'},
-      { id: 'event-2', user: users[1], action: 'Aprovou (Manufatura)', date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
+      { id: 'event-2', user: users[1], action: 'Aprovou (Produção)', date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
     ],
     approvals: {
       viability: [
-        { areaId: 'area-1', areaName: 'Engenharia de Processos', status: 'Pendente' },
-        { areaId: 'area-2', areaName: 'Manufatura', status: 'Aprovado', user: users[1], date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
-        { areaId: 'area-3', areaName: 'Segurança do Trabalho', status: 'Pendente' },
+        { areaId: 'area-projetos-vi', areaName: 'Projetos Industriais', status: 'Pendente' },
+        { areaId: 'area-producao-vi', areaName: 'Produção', status: 'Aprovado', user: users[1], date: '2023-10-27T11:00:00Z', comment: "Aprovado. O layout é compatível com a operação atual." },
+        { areaId: 'area-sst-vi', areaName: 'Saúde e Segurança do Trabalho', status: 'Pendente' },
       ],
       committee: [],
       director: { status: 'Pendente' },
@@ -74,22 +109,22 @@ export const changeRequests: ChangeRequest[] = [
     submittedDate: '2023-11-01T14:30:00Z',
     status: 'Aprovado',
     workflow: 'Comitê de Mudanças',
-    impactedAreaIds: ['area-4', 'area-5', 'area-7'],
+    impactedAreaIds: ['area-pd-embalagens-cm', 'area-qualidade-cm', 'area-marketing-cm'],
     attachments: [{ name: 'Design_Nova_Embalagem.jpg', url: '#' }],
     timeline: [
       { id: 'event-3', user: users[1], action: 'Enviou a Solicitação de Mudança', date: '2023-11-01T14:30:00Z' },
       { id: 'event-admin2', user: users[0], action: 'Aprovou a revisão inicial', date: '2023-11-01T15:00:00Z' },
       { id: 'event-4', user: users[1], action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
-      { id: 'event-5', user: users[1], action: 'Aprovou (Logística)', date: '2023-11-02T13:00:00Z' },
+      { id: 'event-5', user: users[1], action: 'Aprovou (P&D - Embalagens)', date: '2023-11-02T13:00:00Z' },
       { id: 'event-6', user: users[0], action: 'Aprovou (Controle de Qualidade)', date: '2023-11-03T10:00:00Z' },
       { id: 'event-7', user: users[2], action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     ],
     approvals: {
       viability: [],
       committee: [
-        { areaId: 'area-4', areaName: 'Logística', status: 'Aprovado', user: users[1], date: '2023-11-02T13:00:00Z' },
-        { areaId: 'area-5', areaName: 'Controle de Qualidade', status: 'Aprovado', user: users[0], date: '2023-11-03T10:00:00Z' },
-        { areaId: 'area-7', areaName: 'Marketing', status: 'Aprovado', user: users[1], date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
+        { areaId: 'area-pd-embalagens-cm', areaName: 'P&D - Embalagens', status: 'Aprovado', user: users[1], date: '2023-11-02T13:00:00Z' },
+        { areaId: 'area-qualidade-cm', areaName: 'Controle de Qualidade', status: 'Aprovado', user: users[0], date: '2023-11-03T10:00:00Z' },
+        { areaId: 'area-marketing-cm', areaName: 'Marketing', status: 'Aprovado', user: users[1], date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       ],
       director: { status: 'Aprovado', user: users[2], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     },
@@ -110,7 +145,7 @@ export const changeRequests: ChangeRequest[] = [
     submittedDate: '2023-11-08T16:00:00Z',
     status: 'Aguardando Revisão Inicial',
     workflow: 'Comitê de Mudanças',
-    impactedAreaIds: ['area-6'],
+    impactedAreaIds: ['area-ti-cm'],
     attachments: [],
     timeline: [
         { id: 'event-8', user: users[1], action: 'Enviou a Solicitação de Mudança', date: '2023-11-08T16:00:00Z' },
@@ -118,7 +153,7 @@ export const changeRequests: ChangeRequest[] = [
     approvals: {
       viability: [],
       committee: [
-        { areaId: 'area-6', areaName: 'TI', status: 'Pendente' }
+        { areaId: 'area-ti-cm', areaName: 'Tecnologia da Informação', status: 'Pendente' }
       ],
       director: { status: 'Pendente' },
     },
