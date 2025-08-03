@@ -45,6 +45,7 @@ import { useUserContext } from "@/context/user-context";
 import { auth } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
+import { Skeleton } from "../ui/skeleton";
 
 
 const navItems = [
@@ -60,7 +61,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { setTheme, theme } = useTheme();
-  const { currentUser } = useUserContext();
+  const { currentUser, isLoading } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
   const translateSegment = (segment: string) => {
@@ -189,53 +190,58 @@ export function Header() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="overflow-hidden rounded-full"
-          >
-            <Image
-              src={currentUser?.avatarUrl || "https://placehold.co/36x36"}
-              width={36}
-              height={36}
-              alt="Avatar"
-              className="overflow-hidden rounded-full"
-              data-ai-hint="person avatar"
-            />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
-          <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
-          <DropdownMenuSeparator />
-          {currentUser?.role === 'admin' && (
-            <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/areas">
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>Configurações</span>
-                </Link>
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              {theme === "light" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-              <span>Alternar Tema</span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuItem onClick={() => setTheme("light")}>Claro</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("dark")}>Escuro</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("system")}>Sistema</DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleLogout}>
-              <LogOut className="mr-2 h-4 w-4" />
-              <span>Sair</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+
+      {isLoading ? (
+        <Skeleton className="h-9 w-9 rounded-full" />
+      ) : (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+            <Button
+                variant="outline"
+                size="icon"
+                className="overflow-hidden rounded-full"
+            >
+                <Image
+                src={currentUser?.avatarUrl || "https://placehold.co/36x36"}
+                width={36}
+                height={36}
+                alt="Avatar"
+                className="overflow-hidden rounded-full"
+                data-ai-hint="person avatar"
+                />
+            </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
+                <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
+                <DropdownMenuSeparator />
+                {currentUser?.role === 'admin' && (
+                    <DropdownMenuItem asChild>
+                        <Link href="/dashboard/settings/areas">
+                            <Settings className="mr-2 h-4 w-4" />
+                            <span>Configurações</span>
+                        </Link>
+                    </DropdownMenuItem>
+                )}
+                <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                    {theme === "light" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                    <span>Alternar Tema</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                    <DropdownMenuItem onClick={() => setTheme("light")}>Claro</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setTheme("dark")}>Escuro</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setTheme("system")}>Sistema</DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sair</span>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </header>
   );
 }

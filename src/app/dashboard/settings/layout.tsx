@@ -3,10 +3,11 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building, Users, Library } from 'lucide-react';
+import { Building, Users, Library, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUserContext } from '@/context/user-context';
 import React, { useEffect } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const settingsNavItems = [
   {
@@ -47,14 +48,33 @@ export default function SettingsLayout({
     }
   }, [currentUser, isLoading, router]);
 
-  // Render a loading state or null to prevent flicker
-  if (isLoading || currentUser?.role !== 'admin') {
+  // Render a loading state while we check permissions.
+  if (isLoading) {
     return (
-        <div className="flex h-full w-full items-center justify-center">
-            <p>Carregando ou redirecionando...</p>
+        <div className="flex h-full w-full items-center justify-center p-8">
+            <div className="flex items-center gap-4 text-lg">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                <p>Verificando permissões...</p>
+            </div>
         </div>
     );
   }
+
+  // If loading is complete and user is not an admin, show an access denied message
+  // while the redirect is in progress.
+  if (!isLoading && currentUser?.role !== 'admin') {
+     return (
+        <div className="flex h-full w-full items-center justify-center p-8">
+            <Alert variant="destructive" className="max-w-md">
+                <AlertTitle>Acesso Negado</AlertTitle>
+                <AlertDescription>
+                    Você não tem permissão para acessar esta página. Redirecionando...
+                </AlertDescription>
+            </Alert>
+        </div>
+    );
+  }
+
 
   return (
     <div className="space-y-6">
