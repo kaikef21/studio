@@ -358,7 +358,7 @@ export function RequestForm() {
                 render={({ field }) => (
                     <FormItem>
                         <FormLabel>Áreas Impactadas</FormLabel>
-                        <FormDescription>Selecione todas as áreas relevantes para o fluxo escolhido.</FormDescription>
+                        <FormDescription>Selecione todas as áreas relevantes.</FormDescription>
                         <div className="grid grid-cols-2 gap-4 pt-2">
                             {filteredAreas.length > 0 ? filteredAreas.map((area) => (
                                 <div key={area.id} className="flex items-center space-x-2">
@@ -379,7 +379,7 @@ export function RequestForm() {
                                         {area.name}
                                     </label>
                                 </div>
-                            )) : <p className="text-sm text-muted-foreground col-span-2">Selecione um fluxo de trabalho para ver as áreas.</p>}
+                            )) : null}
                         </div>
                         <FormMessage />
                     </FormItem>
