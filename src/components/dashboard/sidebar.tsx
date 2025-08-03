@@ -35,7 +35,7 @@ const settingsItems = [
 
 export function Sidebar() {
     const pathname = usePathname();
-    const { currentUser, isLoading } = useUserContext();
+    const { currentUser } = useUserContext();
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
@@ -79,7 +79,7 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
-                    {!isLoading && currentUser?.role === 'admin' && (
+                    {currentUser?.role === 'admin' && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Link

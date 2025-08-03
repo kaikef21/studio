@@ -7,6 +7,7 @@ import { users } from '@/lib/data';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter, usePathname } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 interface UserContextType {
   currentUser: User | null;
@@ -33,7 +34,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         // User is signed out.
         setCurrentUser(null);
         // Redirect to login page if not already there.
-        if (!pathname.startsWith('/')) {
+        if (pathname !== '/') {
             router.push('/');
         }
       }
@@ -47,8 +48,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   // Render a loading state or null while checking auth status
   if (isLoading) {
     return (
-        <div className="flex h-screen w-full items-center justify-center">
-            <p>Carregando...</p>
+        <div className="flex h-screen w-full items-center justify-center bg-background">
+            <div className="flex flex-col items-center gap-4">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="text-muted-foreground">Carregando...</p>
+            </div>
         </div>
     );
   }
