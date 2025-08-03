@@ -56,12 +56,23 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         </div>
     );
   }
+  
+  // Se não estiver carregando e não houver usuário, mas o usuário estiver tentando acessar uma página protegida
+  if (!isLoading && !currentUser && pathname.startsWith('/dashboard')) {
+    router.push('/');
+    return null; // ou um loader, enquanto redireciona
+  }
 
-  return (
-    <UserContext.Provider value={{ currentUser, setCurrentUser, isLoading }}>
-      {children}
-    </UserContext.Provider>
-  );
+  // Se o usuário estiver logado ou na página de login, renderize o conteúdo
+  if (currentUser || pathname === '/') {
+    return (
+        <UserContext.Provider value={{ currentUser, setCurrentUser, isLoading }}>
+        {children}
+        </UserContext.Provider>
+    );
+  }
+
+  return null;
 };
 
 export const useUserContext = () => {
