@@ -4,6 +4,7 @@ export type User = {
   email: string;
   avatarUrl: string;
   areaId?: string;
+  role: 'admin' | 'user';
 };
 
 export type AreaType = 'Viabilidade Industrial' | 'Comitê de Mudanças';

@@ -56,7 +56,7 @@ export function LoginForm() {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: "Login bem-sucedido",
-        description: "Bem-vindo de volta! Redirecionando para o seu dashboard.",
+        description: "Bem-vindo de volta! Redirecionando para o seu painel.",
       });
       router.push("/dashboard");
     } catch (error: any) {
@@ -140,7 +140,7 @@ export function LoginForm() {
       <CardFooter className="flex justify-center text-sm">
         <p className="text-muted-foreground">
             Não tem uma conta?{" "}
-            <Link href="#" className="text-primary hover:underline font-medium">
+            <Link href="/signup" className="text-primary hover:underline font-medium">
                 Cadastre-se
             </Link>
         </p>

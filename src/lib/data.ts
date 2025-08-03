@@ -2,11 +2,11 @@
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
-  { id: 'user-1', name: 'Alice Johnson', email: 'alice@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-1' },
-  { id: 'user-2', name: 'Bob Williams', email: 'bob@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-2' },
-  { id: 'user-3', name: 'Charlie Brown', email: 'charlie@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-7' },
-  { id: 'user-4', name: 'Diana Prince (Admin)', email: 'diana@example.com', avatarUrl: 'https://placehold.co/100x100' }, // Admin has no specific area
-  { id: 'user-5', name: 'Kaique', email: 'kaique@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-3' },
+  { id: 'user-1', name: 'Alice Johnson', email: 'alice@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-1', role: 'user' },
+  { id: 'user-2', name: 'Bob Williams', email: 'bob@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-2', role: 'user' },
+  { id: 'user-3', name: 'Charlie Brown', email: 'charlie@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-7', role: 'user' },
+  { id: 'user-4', name: 'Diana Prince (Admin)', email: 'diana@example.com', avatarUrl: 'https://placehold.co/100x100', role: 'admin' }, // Admin has no specific area
+  { id: 'user-5', name: 'Kaique', email: 'kaique@example.com', avatarUrl: 'https://placehold.co/100x100', areaId: 'area-3', role: 'user' },
 ];
 
 export const areas: Area[] = [
