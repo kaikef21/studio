@@ -14,6 +14,10 @@ type RequestTimelineProps = {
 };
   
 export function RequestTimeline({ timeline }: RequestTimelineProps) {
+    if (!timeline) {
+        return null;
+    }
+    
     return (
         <Card>
             <CardHeader>
@@ -23,21 +27,21 @@ export function RequestTimeline({ timeline }: RequestTimelineProps) {
             <CardContent>
                 <div className="relative pl-6">
                     <div className="absolute left-[35px] top-0 h-full border-l-2 border-border -translate-x-1/2"></div>
-                    {timeline.map((event, index) => (
-                        <div key={event.id} className="relative mb-8">
+                    {timeline.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((event, index) => (
+                        <div key={index} className="relative mb-8">
                             <div className="absolute left-0 top-1">
                                 <Avatar className="h-10 w-10 border-2 border-background">
-                                    <AvatarImage src={event.user.avatarUrl} />
-                                    <AvatarFallback>{event.user.name.charAt(0)}</AvatarFallback>
+                                    <AvatarImage src={event.user?.avatarUrl} />
+                                    <AvatarFallback>{event.user?.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             </div>
                             <div className="ml-16">
                                 <div className="flex items-center gap-2">
-                                    <span className="font-semibold">{event.user.name}</span>
+                                    <span className="font-semibold">{event.user?.name || 'Sistema'}</span>
                                     <span className="text-muted-foreground text-sm">{event.action}</span>
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                    {new Date(event.date).toLocaleString()}
+                                    {new Date(event.date).toLocaleString('pt-BR')}
                                 </div>
                                 {event.comment && (
                                     <div className="mt-2 text-sm p-3 bg-muted rounded-lg flex items-start gap-2">

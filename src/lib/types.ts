@@ -25,6 +25,10 @@ export type ChangeRequestStatus = 'Aguardando Revisão Inicial' | 'Em Aprovaçã
 
 export type RequestEvent = {
   userId: string;
+  user: { // Embed user info for easy display
+    name: string;
+    avatarUrl: string;
+  },
   action: string;
   date: string; // ISO 8601 string
   comment?: string;
@@ -37,6 +41,10 @@ export type AreaApproval = {
   areaName: string;
   status: ApprovalStatus;
   userId?: string;
+  user?: {
+    name: string;
+    avatarUrl: string;
+  },
   date?: string;
   comment?: string;
 };
@@ -44,6 +52,10 @@ export type AreaApproval = {
 export type DirectorApproval = {
   status: ApprovalStatus;
   userId?: string;
+  user?: {
+    name: string;
+    avatarUrl: string;
+  },
   date?: string;
   comment?: string;
 }

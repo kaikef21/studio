@@ -30,10 +30,11 @@ import {
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { db, storage, auth } from "@/lib/firebase"
-import { collection, addDoc, getDocs, query, serverTimestamp } from "firebase/firestore"
+import { db, storage } from "@/lib/firebase"
+import { collection, addDoc, getDocs, query, serverTimestamp, doc, getDoc } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
-import type { Area } from "@/lib/types"
+import type { Area, User } from "@/lib/types"
+import { useUserContext } from "@/context/user-context"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -59,6 +60,7 @@ interface Unit {
 export function RequestForm() {
   const { toast } = useToast()
   const router = useRouter()
+  const { currentUser } = useUserContext();
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [reviewerArea, setReviewerArea] = useState("")
@@ -114,8 +116,22 @@ export function RequestForm() {
 
   useEffect(() => {
     if (selectedWorkflow) {
-        const areasForWorkflow = allAreas.filter(area => area.type === selectedWorkflow);
-        const areaIds = areasForWorkflow.map(area => area.id);
+        let areasForWorkflow: Area[] = [];
+
+        if (selectedWorkflow === 'Viabilidade Industrial') {
+             areasForWorkflow = allAreas.filter(area => area.type === 'Viabilidade Industrial');
+        } else if (selectedWorkflow === 'Comitê de Mudanças') {
+             areasForWorkflow = allAreas.filter(area => area.type === 'Comitê de Mudanças');
+        }
+        
+        const areaIds = [...areasForWorkflow.map(a => a.id)];
+
+        // O Comitê de Mudanças sempre inclui as áreas de Viabilidade também.
+        if (selectedWorkflow === 'Comitê de Mudanças') {
+            const viabilityAreas = allAreas.filter(area => area.type === 'Viabilidade Industrial');
+            areaIds.push(...viabilityAreas.map(a => a.id));
+        }
+
         form.setValue("impactedAreaIds", areaIds);
     } else {
         form.setValue("impactedAreaIds", []);
@@ -169,7 +185,6 @@ export function RequestForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true)
-    const currentUser = auth.currentUser;
     if (!currentUser) {
         toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado. Por favor, faça login novamente." });
         setIsSubmitting(false);
@@ -177,6 +192,15 @@ export function RequestForm() {
     }
 
     try {
+        // Fetch the full user profile to get name/avatar for the timeline
+        const userDocRef = doc(db, "users", currentUser.id);
+        const userDoc = await getDoc(userDocRef);
+        const userData = userDoc.data() as User;
+
+        if (!userData) {
+            throw new Error("Não foi possível encontrar o perfil do usuário.");
+        }
+
         // 1. Upload attachments to Firebase Storage
         const attachmentUrls = await Promise.all(
             attachments.map(async (file) => {
@@ -195,13 +219,17 @@ export function RequestForm() {
                 proposedChange: values.proposedChange,
                 objective: values.objective,
             },
-            submittedById: currentUser.uid,
+            submittedById: currentUser.id,
             submittedDate: serverTimestamp(),
             status: 'Aguardando Revisão Inicial',
             attachments: attachmentUrls,
             timeline: [
               {
-                userId: currentUser.uid,
+                userId: currentUser.id,
+                user: { // Embed user info for easy display
+                    name: userData.name,
+                    avatarUrl: userData.avatarUrl
+                },
                 action: 'Criou a solicitação',
                 date: new Date().toISOString(),
                 comment: 'Solicitação criada e enviada para revisão inicial.',
@@ -226,7 +254,7 @@ export function RequestForm() {
         router.push("/dashboard/requests")
     } catch (error) {
         console.error("Erro ao enviar solicitação: ", error);
-        toast({ variant: "destructive", title: "Erro ao Enviar", description: "Ocorreu um erro ao salvar sua solicitação. Tente novamente." });
+        toast({ variant: "destructive", title: "Erro ao Enviar", description: `Ocorreu um erro ao salvar sua solicitação. Detalhe: ${error instanceof Error ? error.message : 'Erro desconhecido.'}` });
     } finally {
         setIsSubmitting(false)
     }
@@ -350,7 +378,6 @@ export function RequestForm() {
             )}
         />
 
-
         <FormField
             control={form.control}
             name="type"
@@ -452,5 +479,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
