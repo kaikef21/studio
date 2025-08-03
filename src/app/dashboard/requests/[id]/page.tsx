@@ -297,13 +297,13 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
       };
 
       const newTimelineEvent = {
-          userId: currentUser.id,
-          user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
-          action: `Avaliação da área ${area.name}`,
-          status: newStatus,
-          date: new Date().toISOString(),
-          comment: comment,
-      };
+        userId: currentUser.id,
+        user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
+        action: `Avaliação da área ${area.name}`,
+        status: newStatus,
+        date: new Date().toISOString(),
+        comment: comment,
+    };
 
       try {
           const requestDocRef = doc(db, "changeRequests", request.id);
@@ -404,7 +404,8 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     return impactedAreasDetails
       .filter(area => area.type === type)
       .map(area => {
-        const existing = request.approvals[type === 'Viabilidade Industrial' ? 'viability' : 'committee']?.find(app => app.areaId === area.id);
+        const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
+        const existing = request.approvals[approvalType]?.find(app => app.areaId === area.id);
         return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
       });
   }
@@ -499,15 +500,22 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
         <AdminInitialReviewCard request={request} onUpdateRequest={handleUpdateRequest} />
 
         {request.status !== 'Aguardando Revisão Inicial' && (
-          <>
+          <div className="space-y-6">
             <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} onUpdate={handleAreaApprovalUpdate} />
-            {(!allViabilityApproved && request.workflow === 'Viabilidade Industrial') ? (
-                <Card><CardHeader><CardTitle>Comitê de Mudanças</CardTitle></CardHeader><CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">Aguardando a aprovação da etapa de Viabilidade Industrial.</CardContent></Card>
+            
+            {request.workflow === 'Viabilidade Industrial' && !allViabilityApproved ? (
+                <Card>
+                    <CardHeader><CardTitle>Aprovações do Comitê de Mudanças</CardTitle></CardHeader>
+                    <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
+                        Aguardando a aprovação da etapa de Viabilidade Industrial.
+                    </CardContent>
+                </Card>
             ) : (
                 <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} onUpdate={handleAreaApprovalUpdate} />
             )}
+            
             <DirectorApprovalCard approval={directorApprovalData} />
-          </>
+          </div>
         )}
 
         <RequestTimeline timeline={request.timeline} />
