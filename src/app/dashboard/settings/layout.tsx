@@ -2,9 +2,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Building, Users, Library } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUserContext } from '@/context/user-context';
+import React, { useEffect } from 'react';
 
 const settingsNavItems = [
   {
@@ -30,6 +32,29 @@ export default function SettingsLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { currentUser, isLoading } = useUserContext();
+
+  useEffect(() => {
+    // Wait until authentication status is resolved
+    if (isLoading) {
+      return;
+    }
+
+    // If user is not an admin, redirect them away from settings
+    if (currentUser?.role !== 'admin') {
+      router.push('/dashboard');
+    }
+  }, [currentUser, isLoading, router]);
+
+  // Render a loading state or null to prevent flicker
+  if (isLoading || currentUser?.role !== 'admin') {
+    return (
+        <div className="flex h-full w-full items-center justify-center">
+            <p>Carregando ou redirecionando...</p>
+        </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

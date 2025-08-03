@@ -20,6 +20,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { useUserContext } from "@/context/user-context"
 
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
@@ -34,6 +35,7 @@ const settingsItems = [
 
 export function Sidebar() {
     const pathname = usePathname();
+    const { currentUser } = useUserContext();
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
@@ -77,23 +79,25 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
-                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Link
-                                href="/dashboard/settings/areas"
-                                className={cn(
-                                    "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                    areSettingsActive
-                                    ? "bg-accent text-accent-foreground"
-                                    : "text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                <Settings className="h-5 w-5" />
-                                <span className="sr-only">Configurações</span>
-                            </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">Configurações</TooltipContent>
-                    </Tooltip>
+                    {currentUser?.role === 'admin' && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href="/dashboard/settings/areas"
+                                    className={cn(
+                                        "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
+                                        areSettingsActive
+                                        ? "bg-accent text-accent-foreground"
+                                        : "text-muted-foreground hover:text-foreground"
+                                    )}
+                                >
+                                    <Settings className="h-5 w-5" />
+                                    <span className="sr-only">Configurações</span>
+                                </Link>
+                            </TooltipTrigger>
+                            <TooltipContent side="right">Configurações</TooltipContent>
+                        </Tooltip>
+                    )}
                 </nav>
                 <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
                     <Tooltip>
