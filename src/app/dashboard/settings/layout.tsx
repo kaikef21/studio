@@ -2,12 +2,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { Building, Users, Library, Loader2, ShieldAlert } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Building, Users, Library } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useUserContext } from '@/context/user-context';
-import React, { useEffect } from 'react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const settingsNavItems = [
   {
@@ -33,44 +30,7 @@ export default function SettingsLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { currentUser, isLoading } = useUserContext();
 
-  useEffect(() => {
-    // Only redirect if loading is complete and the user is NOT an admin
-    if (!isLoading && !currentUser?.roles.includes('SGI/Admin')) {
-      router.push('/dashboard');
-    }
-  }, [currentUser, isLoading, router]);
-
-  // While loading, show a spinner
-  if (isLoading) {
-    return (
-        <div className="flex flex-col items-center justify-center p-8 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-            <h2 className="text-xl font-semibold">Carregando Configurações</h2>
-            <p className="text-muted-foreground">Verificando permissões...</p>
-        </div>
-    );
-  }
-
-  // If loading is done and the user is not an admin, they will be redirected. 
-  // We can show a message in the meantime.
-  if (!currentUser?.roles.includes('SGI/Admin')) {
-     return (
-        <div className="flex flex-col items-center justify-center p-8 text-center">
-            <Alert variant="destructive" className="max-w-md">
-                <ShieldAlert className="h-4 w-4" />
-                <AlertTitle>Acesso Negado</AlertTitle>
-                <AlertDescription>
-                    Você não tem permissão para acessar esta página. Você será redirecionado para o painel.
-                </AlertDescription>
-            </Alert>
-        </div>
-    );
-  }
-  
-  // If loading is done and user is an admin, show the content
   return (
     <div className="space-y-6">
        <div>

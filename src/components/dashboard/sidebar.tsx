@@ -16,7 +16,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { useUserContext } from "@/context/user-context"
 
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
@@ -25,7 +24,6 @@ const navItems = [
 
 export function Sidebar() {
     const pathname = usePathname();
-    const { currentUser, isLoading } = useUserContext();
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
@@ -33,9 +31,6 @@ export function Sidebar() {
     }
     
     const areSettingsActive = pathname.startsWith("/dashboard/settings");
-
-    // This is the crucial bit. We only render the settings link if loading is complete AND the user is an admin.
-    const canViewSettings = !isLoading && currentUser?.roles.includes('SGI/Admin');
   
     return (
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
@@ -68,25 +63,23 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
-                    {canViewSettings && (
-                      <Tooltip>
-                          <TooltipTrigger asChild>
-                              <Link
-                                  href="/dashboard/settings/areas"
-                                  className={cn(
-                                      "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                      areSettingsActive
-                                      ? "bg-accent text-accent-foreground"
-                                      : "text-muted-foreground hover:text-foreground"
-                                  )}
-                              >
-                                  <Settings className="h-5 w-5" />
-                                  <span className="sr-only">Configurações</span>
-                              </Link>
-                          </TooltipTrigger>
-                          <TooltipContent side="right">Configurações</TooltipContent>
-                      </Tooltip>
-                    )}
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Link
+                                href="/dashboard/settings/areas"
+                                className={cn(
+                                    "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
+                                    areSettingsActive
+                                    ? "bg-accent text-accent-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
+                                )}
+                            >
+                                <Settings className="h-5 w-5" />
+                                <span className="sr-only">Configurações</span>
+                            </Link>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">Configurações</TooltipContent>
+                    </Tooltip>
                 </nav>
             </TooltipProvider>
         </aside>
