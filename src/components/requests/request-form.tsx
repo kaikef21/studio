@@ -33,7 +33,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { db, storage } from "@/lib/firebase"
 import { collection, addDoc, getDocs, query, serverTimestamp, doc, getDoc } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
-import type { Area, User } from "@/lib/types"
+import type { Area, User, ChangeRequest } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { DIRECTORATES } from "@/lib/types"
 
@@ -191,23 +191,23 @@ export function RequestForm() {
     try {
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
-        const userData = userDoc.data() as User;
-
-        if (!userData) {
-            throw new Error("Não foi possível encontrar o perfil do usuário.");
+        if (!userDoc.exists()) {
+             throw new Error("Não foi possível encontrar o perfil do usuário.");
         }
+        const userData = userDoc.data() as User;
 
         const attachmentUrls = await Promise.all(
             attachments.map(async (file) => {
                 const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
-                await uploadBytes(storageRef, file);
-                const downloadURL = await getDownloadURL(storageRef);
+                const uploadResult = await uploadBytes(storageRef, file);
+                const downloadURL = await getDownloadURL(uploadResult.ref);
                 return { name: file.name, url: downloadURL };
             })
         );
         
-        const newRequest = {
-            ...values,
+        const newRequestData: Omit<ChangeRequest, 'id' | 'submittedDate'> & { submittedDate: any } = {
+            title: values.title,
+            justification: values.justification,
             description: {
                 currentSituation: values.currentSituation,
                 proposedChange: values.proposedChange,
@@ -234,11 +234,13 @@ export function RequestForm() {
                 committee: [], 
                 directors: DIRECTORATES.map(name => ({ directorateName: name, status: 'Pendente' })) 
             },
+            workflow: values.workflow,
+            impactedAreaIds: values.impactedAreaIds,
+            type: values.type,
+            unit: values.unit,
         };
-
-        const { currentSituation, proposedChange, objective, ...restOfRequest } = newRequest as any;
-
-        await addDoc(collection(db, "changeRequests"), restOfRequest);
+        
+        await addDoc(collection(db, "changeRequests"), newRequestData);
 
         toast({
             title: "Solicitação Enviada",
@@ -485,3 +487,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
