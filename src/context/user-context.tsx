@@ -37,7 +37,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             id: firebaseUser.uid,
             email: firebaseUser.email!,
             name: firebaseUser.displayName || firebaseUser.email!.split('@')[0],
-            avatarUrl: firebaseUser.photoURL || `https://placehold.co/100x100`,
+            avatarUrl: firebaseUser.photoURL || `https://placehold.co/100x100.png`,
             roles: ['Solicitante'],
           };
           setCurrentUser(basicUser);

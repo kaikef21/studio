@@ -183,7 +183,7 @@ export function Header() {
                 className="overflow-hidden rounded-full"
             >
                 <Image
-                src={currentUser?.avatarUrl || "https://placehold.co/36x36"}
+                src={currentUser?.avatarUrl || "https://placehold.co/36x36.png"}
                 width={36}
                 height={36}
                 alt="Avatar"

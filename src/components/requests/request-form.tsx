@@ -33,7 +33,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { db, storage, auth } from "@/lib/firebase"
 import { collection, addDoc, getDocs, query, serverTimestamp } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
-import type { Area } from "@/lib/types"
+import type { Area, AreaType } from "@/lib/types"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -65,7 +65,8 @@ export function RequestForm() {
   const [summary, setSummary] = useState("")
   const [attachments, setAttachments] = useState<File[]>([])
   
-  const [areas, setAreas] = useState<Area[]>([])
+  const [allAreas, setAllAreas] = useState<Area[]>([])
+  const [filteredAreas, setFilteredAreas] = useState<Area[]>([])
   const [units, setUnits] = useState<Unit[]>([])
   const [isLoadingData, setIsLoadingData] = useState(true)
 
@@ -83,7 +84,7 @@ export function RequestForm() {
         const areasList = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
         const unitsList = unitsSnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
         
-        setAreas(areasList);
+        setAllAreas(areasList);
         setUnits(unitsList);
     } catch (error) {
         console.error("Erro ao buscar áreas e unidades: ", error);
@@ -109,6 +110,20 @@ export function RequestForm() {
       impactedAreaIds: [],
     },
   })
+
+  const selectedWorkflow = form.watch("workflow");
+
+  useEffect(() => {
+      if (selectedWorkflow) {
+          const areasForWorkflow = allAreas.filter(area => area.type === selectedWorkflow);
+          setFilteredAreas(areasForWorkflow);
+          // Reset selected areas if workflow changes
+          form.setValue("impactedAreaIds", []);
+      } else {
+          setFilteredAreas([]);
+      }
+  }, [selectedWorkflow, allAreas, form]);
+
 
   async function handleGenerateSummary() {
     const { title, justification, currentSituation, proposedChange, objective } = form.getValues()
@@ -313,89 +328,89 @@ export function RequestForm() {
           )}
         />
 
-        <FormField
-            control={form.control}
-            name="impactedAreaIds"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Áreas Impactadas</FormLabel>
-                    <FormDescription>Selecione todas as áreas que serão impactadas por esta mudança.</FormDescription>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 pt-2">
-                        {areas.map((area) => (
-                            <div key={area.id} className="flex items-center space-x-2">
-                                <input
-                                    type="checkbox"
-                                    id={`area-${area.id}`}
-                                    value={area.id}
-                                    checked={field.value.includes(area.id)}
-                                    onChange={(e) => {
-                                        const newValues = e.target.checked
-                                            ? [...field.value, area.id]
-                                            : field.value.filter((id) => id !== area.id);
-                                        field.onChange(newValues);
-                                    }}
-                                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                                />
-                                <label htmlFor={`area-${area.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                                    {area.name}
-                                </label>
-                            </div>
-                        ))}
-                    </div>
-                     <FormMessage />
-                </FormItem>
-            )}
-        />
-
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <FormField
-            control={form.control}
-            name="workflow"
-            render={({ field }) => (
-              <FormItem className="space-y-3">
-                <FormLabel>Fluxo de Trabalho</FormLabel>
-                 <FormDescription>Selecione o fluxo inicial para esta solicitação.</FormDescription>
-                <FormControl>
-                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
-                    <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl><RadioGroupItem value="Viabilidade Industrial" /></FormControl>
-                      <FormLabel className="font-normal">Viabilidade Industrial</FormLabel>
+            <FormField
+                control={form.control}
+                name="workflow"
+                render={({ field }) => (
+                <FormItem className="space-y-3">
+                    <FormLabel>Fluxo de Trabalho</FormLabel>
+                    <FormDescription>Selecione o fluxo para esta solicitação. As áreas impactadas serão filtradas de acordo.</FormDescription>
+                    <FormControl>
+                    <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
+                        <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl><RadioGroupItem value="Viabilidade Industrial" /></FormControl>
+                        <FormLabel className="font-normal">Viabilidade Industrial</FormLabel>
+                        </FormItem>
+                        <FormItem className="flex items-center space-x-3 space-y-0">
+                        <FormControl><RadioGroupItem value="Comitê de Mudanças" /></FormControl>
+                        <FormLabel className="font-normal">Comitê de Mudanças</FormLabel>
+                        </FormItem>
+                    </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+                )}
+            />
+            <FormField
+                control={form.control}
+                name="impactedAreaIds"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Áreas Impactadas</FormLabel>
+                        <FormDescription>Selecione todas as áreas relevantes para o fluxo escolhido.</FormDescription>
+                        <div className="grid grid-cols-2 gap-4 pt-2">
+                            {filteredAreas.length > 0 ? filteredAreas.map((area) => (
+                                <div key={area.id} className="flex items-center space-x-2">
+                                    <input
+                                        type="checkbox"
+                                        id={`area-${area.id}`}
+                                        value={area.id}
+                                        checked={field.value.includes(area.id)}
+                                        onChange={(e) => {
+                                            const newValues = e.target.checked
+                                                ? [...field.value, area.id]
+                                                : field.value.filter((id) => id !== area.id);
+                                            field.onChange(newValues);
+                                        }}
+                                        className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                    />
+                                    <label htmlFor={`area-${area.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                                        {area.name}
+                                    </label>
+                                </div>
+                            )) : <p className="text-sm text-muted-foreground col-span-2">Selecione um fluxo de trabalho para ver as áreas.</p>}
+                        </div>
+                        <FormMessage />
                     </FormItem>
-                    <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl><RadioGroupItem value="Comitê de Mudanças" /></FormControl>
-                      <FormLabel className="font-normal">Comitê de Mudanças</FormLabel>
-                    </FormItem>
-                  </RadioGroup>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
+                )}
+            />
+        </div>
+
+
+        <FormField
             control={form.control}
             name="type"
             render={({ field }) => (
-              <FormItem className="space-y-3">
+                <FormItem className="space-y-3">
                 <FormLabel>Tipo de Mudança</FormLabel>
-                 <FormDescription>Indique se a mudança é permanente ou tem um prazo.</FormDescription>
+                <FormDescription>Indique se a mudança é permanente ou tem um prazo.</FormDescription>
                 <FormControl>
-                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-2">
+                    <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-row space-x-6">
                     <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl><RadioGroupItem value="Permanente" /></FormControl>
-                      <FormLabel className="font-normal">Permanente</FormLabel>
+                        <FormControl><RadioGroupItem value="Permanente" /></FormControl>
+                        <FormLabel className="font-normal">Permanente</FormLabel>
                     </FormItem>
                     <FormItem className="flex items-center space-x-3 space-y-0">
-                      <FormControl><RadioGroupItem value="Temporária" /></FormControl>
-                      <FormLabel className="font-normal">Temporária</FormLabel>
+                        <FormControl><RadioGroupItem value="Temporária" /></FormControl>
+                        <FormLabel className="font-normal">Temporária</FormLabel>
                     </FormItem>
-                  </RadioGroup>
+                    </RadioGroup>
                 </FormControl>
                 <FormMessage />
-              </FormItem>
+                </FormItem>
             )}
-          />
-        </div>
+        />
 
         <FormItem>
           <FormLabel>Anexos de Documentos</FormLabel>
@@ -443,7 +458,7 @@ export function RequestForm() {
                         <SelectTrigger><SelectValue placeholder="Selecione uma área para personalizar o resumo" /></SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        {areas.map((area) => <SelectItem key={area.id} value={area.name}>{area.name}</SelectItem>)}
+                        {allAreas.map((area) => <SelectItem key={area.id} value={area.name}>{area.name}</SelectItem>)}
                     </SelectContent>
                     </Select>
                 </div>
