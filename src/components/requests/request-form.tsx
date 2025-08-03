@@ -49,7 +49,7 @@ const formSchema = z.object({
   type: z.enum(["Permanente", "Temporária"], {
     required_error: "Você precisa selecionar o tipo de mudança."
   }),
-  unit: z.string({ required_error: "Você deve selecionar uma unidade." }),
+  unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
   impactedAreaIds: z.array(z.string()).min(1, "Selecione um fluxo de trabalho para definir as áreas impactadas."),
 })
 
@@ -109,6 +109,7 @@ export function RequestForm() {
       currentSituation: "",
       proposedChange: "",
       objective: "",
+      unit: "",
       impactedAreaIds: [],
     },
   })
@@ -511,3 +512,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
