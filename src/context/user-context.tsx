@@ -21,10 +21,23 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
-        // Em uma aplicação real, você buscaria os dados do perfil do usuário em seu banco de dados.
-        // Aqui, estamos simulando essa busca com nossa lista de usuários local.
-        const appUser = users.find(u => u.email === firebaseUser.email);
-        setCurrentUser(appUser || null);
+        // Primeiro, tentamos encontrar o usuário na nossa lista de dados para obter perfis e detalhes.
+        let appUser = users.find(u => u.email === firebaseUser.email);
+
+        // Se o usuário não for encontrado na nossa lista (por exemplo, um novo usuário),
+        // criamos um objeto de usuário básico a partir dos dados do Firebase.
+        // Isso garante que o login sempre funcione para qualquer usuário autenticado no Firebase.
+        if (!appUser) {
+          appUser = {
+            id: firebaseUser.uid,
+            email: firebaseUser.email!,
+            name: firebaseUser.displayName || firebaseUser.email!.split('@')[0],
+            avatarUrl: firebaseUser.photoURL || `https://placehold.co/100x100`,
+            roles: ['Solicitante'], // Todo usuário começa como Solicitante
+          };
+        }
+        
+        setCurrentUser(appUser);
       } else {
         setCurrentUser(null);
       }
