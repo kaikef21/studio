@@ -189,10 +189,10 @@ export function RequestForm() {
         "state_changed",
         (snapshot) => {
            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-           console.log(`Upload de ${file.name} está ${progress}% concluído`);
+           console.log(`Upload de ${file.name} está ${progress.toFixed(2)}% concluído`);
         },
         (error) => {
-          console.error("Falha no upload:", error);
+          console.error(`Falha no upload de ${file.name}:`, error);
           reject(error);
         },
         async () => {
@@ -272,7 +272,7 @@ export function RequestForm() {
       toast({
         variant: "destructive",
         title: "Erro ao Enviar",
-        description: `Ocorreu um erro ao salvar sua solicitação. Verifique os logs para mais detalhes.`,
+        description: `Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.`,
       });
     } finally {
       setIsSubmitting(false);
@@ -511,5 +511,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
