@@ -26,6 +26,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
+        // Simula a busca do usuário no nosso sistema. Em uma aplicação real, isso viria de um DB.
         const appUser = users.find(u => u.email === firebaseUser.email);
         setCurrentUser(appUser || null);
       } else {
@@ -34,18 +35,30 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(false);
     });
 
+    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
   useEffect(() => {
+    // Só executa a lógica de redirecionamento DEPOIS que o carregamento inicial terminar.
     if (!isLoading) {
-      if (!currentUser && pathname.startsWith('/dashboard')) {
+      const isAuthPage = pathname === '/';
+      
+      // Se o usuário não está logado e tenta acessar uma página protegida, redireciona para o login.
+      if (!currentUser && !isAuthPage) {
         router.push('/');
+      }
+      
+      // Se o usuário está logado e tenta acessar a página de login, redireciona para o dashboard.
+      if (currentUser && isAuthPage) {
+        router.push('/dashboard');
       }
     }
   }, [currentUser, isLoading, pathname, router]);
 
-  if (isLoading || (!currentUser && pathname.startsWith('/dashboard'))) {
+  // Enquanto o Firebase verifica a autenticação, mostramos uma tela de carregamento.
+  // Também mostramos o carregamento se estamos prestes a redirecionar para evitar piscar a tela.
+  if (isLoading || (!currentUser && pathname !== '/')) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
