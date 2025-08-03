@@ -2,9 +2,9 @@
 import type { User, Area, ChangeRequest, ChangeRequestStatus } from './types';
 
 export const users: User[] = [
- 
   { id: 'user-5', name: 'Kaique Ferreira', email: 'kaiquepaula@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['SGI/Admin'], areaId: 'area-1' },
   { id: 'user-6', name: 'Leandro Ferreira', email: 'leandroferreira@gmail.com', avatarUrl: 'https://placehold.co/100x100', roles: ['Avaliador', 'Solicitante'], areaId: 'area-2' },
+  { id: 'user-7', name: 'Vinicius', email: 'vinicius@alvoarlacteos.com.br', avatarUrl: 'https://placehold.co/100x100', roles: ['Diretor'], areaId: 'area-8' },
 ];
 
 export const areas: Area[] = [
@@ -82,7 +82,7 @@ export const changeRequests: ChangeRequest[] = [
       { id: 'event-4', user: users[1], action: 'Aprovou (Marketing)', date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       { id: 'event-5', user: users[1], action: 'Aprovou (Logística)', date: '2023-11-02T13:00:00Z' },
       { id: 'event-6', user: users[0], action: 'Aprovou (Controle de Qualidade)', date: '2023-11-03T10:00:00Z' },
-      { id: 'event-7', user: users[0], action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
+      { id: 'event-7', user: users[2], action: 'Aprovou (Diretoria)', date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     ],
     approvals: {
       viability: [],
@@ -91,7 +91,7 @@ export const changeRequests: ChangeRequest[] = [
         { areaId: 'area-5', areaName: 'Controle de Qualidade', status: 'Aprovado', user: users[0], date: '2023-11-03T10:00:00Z' },
         { areaId: 'area-7', areaName: 'Marketing', status: 'Aprovado', user: users[1], date: '2023-11-02T09:00:00Z', comment: "Design alinhado com a nova campanha." },
       ],
-      director: { status: 'Aprovado', user: users[0], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
+      director: { status: 'Aprovado', user: users[2], date: '2023-11-05T17:00:00Z', comment: "Pode seguir em frente." },
     },
     type: 'Temporária',
     unit: 'Alvoar Lagoa da Prata',
@@ -160,3 +160,5 @@ export const getRequestById = (id: string): ChangeRequest | undefined => {
 
   return request;
 };
+
+    

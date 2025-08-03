@@ -71,13 +71,20 @@ export function UserManagement() {
                 id: userCredential.user.uid,
                 name: newUserName.trim(),
                 email: newUserEmail.trim(),
-                areaId: newUserAreaId && newUserAreaId !== 'none' ? newUserAreaId : undefined,
                 avatarUrl: `https://placehold.co/100x100`,
                 roles: ['Solicitante'], // Todos os usuários criados são 'user' por padrão
             };
-            if (newUser.areaId) {
-                newUser.roles.push('Avaliador');
+
+            if (newUserAreaId && newUserAreaId !== 'none') {
+                newUser.areaId = newUserAreaId;
+                if(newUserAreaId === 'area-8') { // Diretoria
+                    newUser.roles.push('Diretor');
+                } else {
+                    newUser.roles.push('Avaliador');
+                }
             }
+
+
             setUsers([...users, newUser]);
 
             toast({
@@ -249,3 +256,5 @@ export function UserManagement() {
         </Card>
     );
 }
+
+    
