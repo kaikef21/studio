@@ -187,7 +187,10 @@ export function RequestForm() {
   
       uploadTask.on(
         "state_changed",
-        null, // We can add a progress handler here if needed
+        (snapshot) => {
+           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+           console.log(`Upload is ${progress}% done`);
+        },
         (error) => {
           console.error("Falha no upload:", error);
           reject(error);
@@ -266,7 +269,7 @@ export function RequestForm() {
       toast({
         variant: "destructive",
         title: "Erro ao Enviar",
-        description: `Ocorreu um erro ao salvar sua solicitação.`,
+        description: `Ocorreu um erro ao salvar sua solicitação. Verifique sua conexão e tente novamente.`,
       });
     } finally {
       setIsSubmitting(false);
@@ -506,4 +509,6 @@ export function RequestForm() {
   )
 }
  
+    
+
     
