@@ -373,7 +373,7 @@ export function RequestForm() {
                                     </label>
                                 </div>
                             )) : (
-                              <div className="col-span-2 text-sm text-muted-foreground">Selecione um fluxo de trabalho para ver as áreas.</div>
+                              <div className="col-span-2 text-sm text-muted-foreground h-10"></div>
                             )}
                         </div>
                         <FormMessage />
@@ -484,3 +484,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
