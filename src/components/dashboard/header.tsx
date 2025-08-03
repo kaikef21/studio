@@ -111,7 +111,7 @@ export function Header() {
                     {item.label}
                 </Link>
             ))}
-            {!isLoading && currentUser?.role === 'admin' && adminNavItems.map((item) => (
+            {adminNavItems.map((item) => (
                 <Link key={item.href} href={item.href} className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
                     <item.icon className="h-5 w-5" />
                     {item.label}
@@ -215,14 +215,12 @@ export function Header() {
                 <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
                 <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
                 <DropdownMenuSeparator />
-                {currentUser?.role === 'admin' && (
-                    <DropdownMenuItem asChild>
-                        <Link href="/dashboard/settings/areas">
-                            <Settings className="mr-2 h-4 w-4" />
-                            <span>Configurações</span>
-                        </Link>
-                    </DropdownMenuItem>
-                )}
+                <DropdownMenuItem asChild>
+                    <Link href="/dashboard/settings/areas">
+                        <Settings className="mr-2 h-4 w-4" />
+                        <span>Configurações</span>
+                    </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
                     {theme === "light" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
