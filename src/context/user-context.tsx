@@ -33,20 +33,26 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       } else {
         // User is signed out.
         setCurrentUser(null);
-        // Redirect to login page if not already there.
-        if (pathname !== '/') {
-            router.push('/');
-        }
       }
       setIsLoading(false);
     });
 
     // Cleanup subscription on unmount
     return () => unsubscribe();
-  }, [router, pathname]);
+  }, []);
 
-  // Render a loading state or null while checking auth status
-  if (isLoading) {
+  useEffect(() => {
+    // This effect handles redirection after the auth state has been determined.
+    if (!isLoading) {
+      if (!currentUser && pathname.startsWith('/dashboard')) {
+        router.push('/');
+      }
+    }
+  }, [currentUser, isLoading, pathname, router]);
+
+  // Render a loading state while checking auth status,
+  // or if we are on a protected route and don't have a user yet.
+  if (isLoading || (!currentUser && pathname.startsWith('/dashboard'))) {
     return (
         <div className="flex h-screen w-full items-center justify-center bg-background">
             <div className="flex flex-col items-center gap-4">
@@ -56,23 +62,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         </div>
     );
   }
-  
-  // Se não estiver carregando e não houver usuário, mas o usuário estiver tentando acessar uma página protegida
-  if (!isLoading && !currentUser && pathname.startsWith('/dashboard')) {
-    router.push('/');
-    return null; // ou um loader, enquanto redireciona
-  }
 
-  // Se o usuário estiver logado ou na página de login, renderize o conteúdo
-  if (currentUser || pathname === '/') {
-    return (
-        <UserContext.Provider value={{ currentUser, setCurrentUser, isLoading }}>
-        {children}
-        </UserContext.Provider>
-    );
-  }
-
-  return null;
+  // If we are done loading and have a user, or if we are on the public login page, render the children.
+  return (
+    <UserContext.Provider value={{ currentUser, setCurrentUser, isLoading }}>
+      {children}
+    </UserContext.Provider>
+  );
 };
 
 export const useUserContext = () => {
