@@ -221,7 +221,7 @@ export function RequestForm() {
     }
   
     try {
-      // 1. Upload de anexos (se houver)
+      // 1. Upload de anexos (se houver) e obter as URLs
       let uploadedAttachments: { name: string; url: string }[] = [];
       if (attachments.length > 0) {
         console.log("Iniciando upload de anexos...");
@@ -230,12 +230,15 @@ export function RequestForm() {
         console.log("Upload de anexos concluído.");
       }
   
-      // 2. Preparar os dados da solicitação para o Firestore
+      // 2. Buscar dados do usuário para embutir no evento de timeline
       const userDocRef = doc(db, "users", currentUser.id);
       const userDoc = await getDoc(userDocRef);
-      if (!userDoc.exists()) throw new Error("Perfil do usuário não encontrado.");
+      if (!userDoc.exists()) {
+        throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
+      }
       const userData = userDoc.data() as User;
   
+      // 3. Preparar os dados da solicitação para o Firestore
       const newRequestData: Omit<ChangeRequest, "id"> = {
         title: values.title,
         justification: values.justification,
@@ -245,7 +248,7 @@ export function RequestForm() {
           objective: values.objective,
         },
         submittedById: currentUser.id,
-        submittedDate: serverTimestamp(),
+        submittedDate: serverTimestamp(), // Usar o timestamp do servidor para consistência
         status: "Aguardando Revisão Inicial",
         attachments: uploadedAttachments,
         timeline: [
@@ -268,7 +271,7 @@ export function RequestForm() {
         unit: values.unit,
       };
   
-      // 3. Salvar a solicitação no Firestore
+      // 4. Salvar a solicitação no Firestore
       console.log("Salvando solicitação no Firestore...");
       await addDoc(collection(db, "changeRequests"), newRequestData);
       console.log("Solicitação salva com sucesso.");
@@ -284,10 +287,10 @@ export function RequestForm() {
       toast({
         variant: "destructive",
         title: "Erro ao Enviar",
-        description: "Ocorreu um erro ao salvar sua solicitação. Por favor, tente novamente.",
+        description: "Ocorreu um erro ao salvar sua solicitação. Verifique sua conexão e tente novamente.",
       });
     } finally {
-      // 4. Garantir que o estado de carregamento seja desativado
+      // 5. Garantir que o estado de carregamento seja desativado, não importa o que aconteça
       setIsSubmitting(false);
     }
   }
@@ -525,5 +528,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
