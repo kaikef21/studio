@@ -114,14 +114,9 @@ export function RequestForm() {
   const selectedWorkflow = form.watch("workflow");
 
   useEffect(() => {
-      if (selectedWorkflow) {
-          const areasForWorkflow = allAreas.filter(area => area.type === selectedWorkflow);
-          setFilteredAreas(areasForWorkflow);
-          // Reset selected areas if workflow changes
-          form.setValue("impactedAreaIds", []);
-      } else {
-          setFilteredAreas([]);
-      }
+    const areasForWorkflow = allAreas.filter(area => area.type === selectedWorkflow);
+    setFilteredAreas(areasForWorkflow);
+    form.setValue("impactedAreaIds", []);
   }, [selectedWorkflow, allAreas, form]);
 
 
@@ -357,8 +352,6 @@ export function RequestForm() {
                 name="impactedAreaIds"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Áreas Impactadas</FormLabel>
-                        <FormDescription>Selecione todas as áreas relevantes.</FormDescription>
                         <div className="grid grid-cols-2 gap-4 pt-2">
                             {filteredAreas.length > 0 ? filteredAreas.map((area) => (
                                 <div key={area.id} className="flex items-center space-x-2">
@@ -379,7 +372,9 @@ export function RequestForm() {
                                         {area.name}
                                     </label>
                                 </div>
-                            )) : null}
+                            )) : (
+                              <div className="col-span-2 text-sm text-muted-foreground">Selecione um fluxo de trabalho para ver as áreas.</div>
+                            )}
                         </div>
                         <FormMessage />
                     </FormItem>
