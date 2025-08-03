@@ -183,7 +183,8 @@ export function RequestForm() {
   
   const uploadFileAndGetURL = (file: File): Promise<{ name: string; url: string }> => {
     return new Promise((resolve, reject) => {
-      const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
+      const uniqueName = `${Date.now()}_${file.name}`;
+      const storageRef = ref(storage, `attachments/${uniqueName}`);
       const uploadTask = uploadBytesResumable(storageRef, file);
   
       uploadTask.on(
