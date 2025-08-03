@@ -60,7 +60,7 @@ export function Header() {
   const { currentUser, isLoading } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
-  const canViewSettings = !isLoading && currentUser?.roles.includes('SGI/Admin');
+  const canViewSettings = !isLoading && !!currentUser?.roles.includes('SGI/Admin');
 
   const translateSegment = (segment: string) => {
     switch (segment) {
@@ -209,7 +209,7 @@ export function Header() {
                 />
             </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" sideOffset={8}>
                 <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
                 <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
                 <DropdownMenuSeparator />
