@@ -190,18 +190,17 @@ export function RequestForm() {
       uploadTask.on(
         "state_changed",
         (snapshot) => {
-           // Opcional: pode ser usado para exibir uma barra de progresso
            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
            console.log(`Upload de ${file.name} está ${progress.toFixed(2)}% concluído`);
         },
         (error) => {
           console.error(`Falha no upload de ${file.name}:`, error);
-          reject(error); // Rejeita a promessa em caso de erro
+          reject(error);
         },
         async () => {
           try {
             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-            resolve({ name: file.name, url: downloadURL }); // Resolve a promessa com o objeto de anexo
+            resolve({ name: file.name, url: downloadURL });
           } catch (error) {
             console.error(`Falha ao obter URL de download para ${file.name}:`, error);
             reject(error);
@@ -221,16 +220,12 @@ export function RequestForm() {
     }
   
     try {
-      // 1. Upload de anexos (se houver) e obter as URLs
       let uploadedAttachments: { name: string; url: string }[] = [];
       if (attachments.length > 0) {
-        console.log("Iniciando upload de anexos...");
         const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
         uploadedAttachments = await Promise.all(uploadPromises);
-        console.log("Upload de anexos concluído.");
       }
   
-      // 2. Buscar dados do usuário para embutir no evento de timeline
       const userDocRef = doc(db, "users", currentUser.id);
       const userDoc = await getDoc(userDocRef);
       if (!userDoc.exists()) {
@@ -238,7 +233,6 @@ export function RequestForm() {
       }
       const userData = userDoc.data() as User;
   
-      // 3. Preparar os dados da solicitação para o Firestore
       const newRequestData: Omit<ChangeRequest, "id"> = {
         title: values.title,
         justification: values.justification,
@@ -248,7 +242,7 @@ export function RequestForm() {
           objective: values.objective,
         },
         submittedById: currentUser.id,
-        submittedDate: serverTimestamp(), // Usar o timestamp do servidor para consistência
+        submittedDate: serverTimestamp(),
         status: "Aguardando Revisão Inicial",
         attachments: uploadedAttachments,
         timeline: [
@@ -271,10 +265,7 @@ export function RequestForm() {
         unit: values.unit,
       };
   
-      // 4. Salvar a solicitação no Firestore
-      console.log("Salvando solicitação no Firestore...");
       await addDoc(collection(db, "changeRequests"), newRequestData);
-      console.log("Solicitação salva com sucesso.");
   
       toast({
         title: "Solicitação Enviada",
@@ -287,10 +278,9 @@ export function RequestForm() {
       toast({
         variant: "destructive",
         title: "Erro ao Enviar",
-        description: "Ocorreu um erro ao salvar sua solicitação. Verifique sua conexão e tente novamente.",
+        description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
       });
     } finally {
-      // 5. Garantir que o estado de carregamento seja desativado, não importa o que aconteça
       setIsSubmitting(false);
     }
   }
