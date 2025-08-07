@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import React, { createContext, useState, useContext, ReactNode, useEffect, Dispatch, SetStateAction } from 'react';
 import type { User } from '@/lib/types';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
@@ -9,6 +9,7 @@ import { doc, getDoc } from 'firebase/firestore';
 
 interface UserContextType {
   currentUser: User | null;
+  setCurrentUser: Dispatch<SetStateAction<User | null>>;
   isLoading: boolean;
 }
 
@@ -51,7 +52,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <UserContext.Provider value={{ currentUser, isLoading }}>
+    <UserContext.Provider value={{ currentUser, isLoading, setCurrentUser }}>
       {children}
     </UserContext.Provider>
   );
@@ -64,3 +65,5 @@ export const useUserContext = () => {
   }
   return context;
 };
+
+    

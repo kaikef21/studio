@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardFooter,
 } from "@/components/ui/card";
 import {
   Form,
@@ -23,10 +24,22 @@ import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { auth } from "@/lib/firebase";
-import { signInWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
+import { signInWithEmailAndPassword, sendPasswordResetEmail, AuthErrorCodes } from "firebase/auth";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
 
 const formSchema = z.object({
   email: z.string().email({ message: "Por favor, insira um e-mail válido." }),
@@ -39,6 +52,8 @@ export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -86,6 +101,31 @@ export function LoginForm() {
       setIsLoading(false);
     }
   }
+
+  const handlePasswordReset = async () => {
+    if (!resetEmail) {
+      toast({ variant: "destructive", title: "E-mail necessário", description: "Por favor, insira seu e-mail." });
+      return;
+    }
+    setIsResetting(true);
+    try {
+      await sendPasswordResetEmail(auth, resetEmail);
+      toast({
+        title: "E-mail Enviado",
+        description: "Verifique sua caixa de entrada para o link de redefinição de senha.",
+      });
+    } catch (error) {
+      console.error("Erro ao redefinir senha:", error);
+      toast({
+        variant: "destructive",
+        title: "Falha no Envio",
+        description: "Não foi possível enviar o e-mail. Verifique se o e-mail está correto.",
+      });
+    } finally {
+      setIsResetting(false);
+    }
+  }
+
 
   return (
     <Card className="w-full max-w-sm shadow-2xl">
@@ -135,6 +175,41 @@ export function LoginForm() {
           </form>
         </Form>
       </CardContent>
+      <CardFooter className="justify-center text-sm">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+             <Button variant="link" className="p-0 h-auto">Esqueci minha senha</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Redefinir sua senha</AlertDialogTitle>
+              <AlertDialogDescription>
+                Digite seu e-mail abaixo. Se uma conta correspondente for encontrada, enviaremos um link para redefinir sua senha.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="py-2">
+                <Label htmlFor="reset-email" className="sr-only">Email</Label>
+                 <Input 
+                    id="reset-email" 
+                    type="email" 
+                    placeholder="seu-email@exemplo.com"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    disabled={isResetting}
+                />
+            </div>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isResetting}>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handlePasswordReset} disabled={isResetting}>
+                {isResetting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Enviar Link
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardFooter>
     </Card>
   );
 }
+
+    

@@ -7,17 +7,24 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, updateProfile } from "firebase/auth";
+import { auth, db, storage } from "@/lib/firebase";
+import { doc, updateDoc } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useState } from "react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+
+const profileSchema = z.object({
+  name: z.string().min(3, { message: "O nome deve ter no mínimo 3 caracteres." }),
+  avatar: z.instanceof(File).optional(),
+});
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, { message: "A senha atual é obrigatória." }),
@@ -28,12 +35,23 @@ const passwordSchema = z.object({
   path: ["confirmPassword"],
 });
 
-export default function ProfilePage() {
-  const { currentUser } = useUserContext();
-  const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const form = useForm<z.infer<typeof passwordSchema>>({
+export default function ProfilePage() {
+  const { currentUser, setCurrentUser } = useUserContext();
+  const { toast } = useToast();
+  const [isSubmittingProfile, setIsSubmittingProfile] = useState(false);
+  const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  const profileForm = useForm<z.infer<typeof profileSchema>>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      name: currentUser?.name || "",
+      avatar: undefined,
+    }
+  });
+  
+  const passwordForm = useForm<z.infer<typeof passwordSchema>>({
     resolver: zodResolver(passwordSchema),
     defaultValues: {
       currentPassword: "",
@@ -42,13 +60,63 @@ export default function ProfilePage() {
     }
   });
 
-  const onSubmit = async (values: z.infer<typeof passwordSchema>) => {
-    setIsSubmitting(true);
+  const onProfileSubmit = async (values: z.infer<typeof profileSchema>) => {
+    setIsSubmittingProfile(true);
+    const user = auth.currentUser;
+
+    if (!user || !currentUser) {
+        toast({ variant: "destructive", title: "Erro", description: "Usuário não autenticado." });
+        setIsSubmittingProfile(false);
+        return;
+    }
+
+    try {
+        let newAvatarUrl = currentUser.avatarUrl;
+
+        // Upload new avatar if provided
+        if (values.avatar) {
+            const avatarRef = ref(storage, `avatars/${user.uid}/${values.avatar.name}`);
+            await uploadBytes(avatarRef, values.avatar);
+            newAvatarUrl = await getDownloadURL(avatarRef);
+        }
+
+        // Update profile in Firebase Auth
+        await updateProfile(user, {
+            displayName: values.name,
+            photoURL: newAvatarUrl,
+        });
+
+        // Update user data in Firestore
+        const userDocRef = doc(db, "users", user.uid);
+        await updateDoc(userDocRef, {
+            name: values.name,
+            avatarUrl: newAvatarUrl,
+        });
+        
+        // Update context state
+        const updatedUser = { ...currentUser, name: values.name, avatarUrl: newAvatarUrl };
+        setCurrentUser(updatedUser);
+
+        toast({ title: "Sucesso!", description: "Seu perfil foi atualizado." });
+        setAvatarPreview(null);
+        profileForm.reset({ name: values.name, avatar: undefined });
+
+    } catch (error) {
+        console.error("Erro ao atualizar perfil:", error);
+        toast({ variant: "destructive", title: "Erro ao atualizar", description: "Não foi possível salvar as alterações do perfil." });
+    } finally {
+        setIsSubmittingProfile(false);
+    }
+  };
+
+
+  const onPasswordSubmit = async (values: z.infer<typeof passwordSchema>) => {
+    setIsSubmittingPassword(true);
     const user = auth.currentUser;
 
     if (!user || !user.email) {
       toast({ variant: "destructive", title: "Erro", description: "Usuário não autenticado." });
-      setIsSubmitting(false);
+      setIsSubmittingPassword(false);
       return;
     }
 
@@ -61,7 +129,7 @@ export default function ProfilePage() {
         title: "Sucesso!",
         description: "Sua senha foi alterada com sucesso.",
       });
-      form.reset();
+      passwordForm.reset();
     } catch (error: any) {
       console.error("Erro ao alterar senha:", error);
       let description = "Ocorreu um erro. Tente novamente.";
@@ -74,14 +142,14 @@ export default function ProfilePage() {
         description: description,
       });
     } finally {
-      setIsSubmitting(false);
+      setIsSubmittingPassword(false);
     }
   };
 
   if (!currentUser) {
     return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
-
+  
   return (
     <div className="space-y-6">
        <div>
@@ -93,25 +161,74 @@ export default function ProfilePage() {
           <Card>
             <CardHeader>
               <CardTitle>Informações Pessoais</CardTitle>
-              <CardDescription>Seus dados cadastrados no sistema.</CardDescription>
+              <CardDescription>Atualize seu nome e sua foto de perfil.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center space-x-4">
-                <Avatar className="h-16 w-16">
-                  <AvatarImage src={currentUser.avatarUrl} />
-                  <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-bold text-lg">{currentUser.name}</p>
-                  <p className="text-sm text-muted-foreground">{currentUser.email}</p>
-                </div>
-              </div>
-              <Alert>
-                <AlertTitle>Seus Perfis</AlertTitle>
-                <AlertDescription className="flex flex-wrap gap-2 pt-2">
-                    {currentUser.roles.map(role => <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : 'secondary'}>{role}</Badge>)}
-                </AlertDescription>
-              </Alert>
+            <CardContent>
+                <Form {...profileForm}>
+                <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
+                    <div className="flex flex-col items-center space-y-4">
+                         <Avatar className="h-24 w-24">
+                            <AvatarImage src={avatarPreview || currentUser.avatarUrl} alt="Avatar do usuário"/>
+                            <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <Controller
+                            control={profileForm.control}
+                            name="avatar"
+                            render={({ field: { onChange, value, ...rest } }) => (
+                                <>
+                                    <Button asChild variant="outline" size="sm">
+                                        <Label htmlFor="avatar-upload" className="cursor-pointer">
+                                            <Upload className="mr-2 h-4 w-4" /> Trocar Foto
+                                        </Label>
+                                    </Button>
+                                    <Input
+                                        id="avatar-upload"
+                                        type="file"
+                                        className="hidden"
+                                        accept="image/png, image/jpeg, image/gif"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            if (file) {
+                                                onChange(file);
+                                                setAvatarPreview(URL.createObjectURL(file));
+                                            }
+                                        }}
+                                        {...rest}
+                                    />
+                                </>
+                            )}
+                        />
+                    </div>
+
+                    <FormField
+                        control={profileForm.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nome Completo</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <div className="space-y-2">
+                        <Label>Email</Label>
+                        <Input value={currentUser.email} disabled />
+                    </div>
+
+                    <Alert>
+                        <AlertTitle>Seus Perfis</AlertTitle>
+                        <AlertDescription className="flex flex-wrap gap-2 pt-2">
+                            {currentUser.roles.map(role => <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : 'secondary'}>{role}</Badge>)}
+                        </AlertDescription>
+                    </Alert>
+
+                     <Button type="submit" disabled={isSubmittingProfile} className="w-full">
+                        {isSubmittingProfile && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Salvar Perfil
+                    </Button>
+                </form>
+              </Form>
             </CardContent>
           </Card>
         </div>
@@ -122,10 +239,10 @@ export default function ProfilePage() {
               <CardDescription>Para sua segurança, escolha uma senha forte.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <Form {...passwordForm}>
+                <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
                   <FormField
-                    control={form.control}
+                    control={passwordForm.control}
                     name="currentPassword"
                     render={({ field }) => (
                       <FormItem>
@@ -136,7 +253,7 @@ export default function ProfilePage() {
                     )}
                   />
                   <FormField
-                    control={form.control}
+                    control={passwordForm.control}
                     name="newPassword"
                     render={({ field }) => (
                       <FormItem>
@@ -147,7 +264,7 @@ export default function ProfilePage() {
                     )}
                   />
                   <FormField
-                    control={form.control}
+                    control={passwordForm.control}
                     name="confirmPassword"
                     render={({ field }) => (
                       <FormItem>
@@ -157,8 +274,8 @@ export default function ProfilePage() {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  <Button type="submit" disabled={isSubmittingPassword}>
+                    {isSubmittingPassword && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Salvar Nova Senha
                   </Button>
                 </form>
@@ -170,3 +287,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
