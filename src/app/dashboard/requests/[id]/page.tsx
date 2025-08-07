@@ -446,10 +446,10 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     };
 
 
-  const fetchRequestData = useCallback(async () => {
+  const fetchRequestData = useCallback(async (id: string) => {
     setIsLoading(true);
     try {
-        const requestDocRef = doc(db, "changeRequests", params.id);
+        const requestDocRef = doc(db, "changeRequests", id);
         const requestDoc = await getDoc(requestDocRef);
 
         if (!requestDoc.exists()) {
@@ -480,11 +480,13 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     } finally {
         setIsLoading(false);
     }
-  }, [params.id, toast, notFound]);
+  }, [toast, notFound]);
 
   useEffect(() => {
-    fetchRequestData();
-  }, [fetchRequestData]);
+    if (params.id) {
+        fetchRequestData(params.id);
+    }
+  }, [params.id, fetchRequestData]);
 
   if (isLoading || !request || !submittedByUser || (isEditing && !editableRequestData)) {
     return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
@@ -771,5 +773,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     </div>
   );
 }
+
+    
 
     

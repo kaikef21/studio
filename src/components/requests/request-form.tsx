@@ -51,7 +51,7 @@ const formSchema = z.object({
     required_error: "Você precisa selecionar o tipo de mudança."
   }),
   unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
-  impactedAreaIds: z.array(z.string()),
+  impactedAreaIds: z.array(z.string()).min(1, { message: "As áreas impactadas são selecionadas automaticamente com base no fluxo." }),
   attachments: z.array(z.instanceof(File)).optional(),
 })
 
@@ -176,7 +176,6 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log("🚀 onSubmit chamado");
     setIsSubmitting(true);
 
     if (!currentUser) {
@@ -188,28 +187,19 @@ export function RequestForm() {
     try {
         let uploadedAttachments: { name: string; url: string }[] = [];
         const filesToUpload = values.attachments;
-
-        console.log("Attachments no onSubmit:", filesToUpload);
-
+        
         if (filesToUpload && filesToUpload.length > 0) {
-            console.log("🔄 Iniciando upload dos anexos:", filesToUpload);
-            
             const uploadPromises = filesToUpload.map(async (file) => {
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 await uploadBytes(storageRef, file);
                 const downloadURL = await getDownloadURL(storageRef);
-                console.log(`✅ Upload concluído para ${file.name}`);
                 return { name: file.name, url: downloadURL };
             });
             
             uploadedAttachments = await Promise.all(uploadPromises);
-            console.log("📂 Todas as URLs de upload obtidas:", uploadedAttachments);
-        } else {
-            console.log("📎 Nenhum anexo para fazer upload.");
         }
-
-        console.log("📁 Upload concluído, preparando dados para Firestore");
+    
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
         if (!userDoc.exists()) {
@@ -247,9 +237,7 @@ export function RequestForm() {
             unit: values.unit,
         };
         
-        console.log("📝 Salvando solicitação no Firestore:", newRequestData);
         const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
-        console.log("✅ Solicitação salva com sucesso. ID:", docRef.id);
 
         toast({
             title: "Solicitação Enviada",
@@ -259,7 +247,7 @@ export function RequestForm() {
         router.push(`/dashboard/requests/${docRef.id}`);
 
     } catch (error) {
-        console.error("❌ Erro no processo de envio:", error);
+        console.error("Erro no processo de envio:", error);
         toast({
             variant: "destructive",
             title: "Erro ao Enviar",
@@ -267,7 +255,6 @@ export function RequestForm() {
         });
     } finally {
         setIsSubmitting(false);
-        console.log("🔚 onSubmit finalizado - loading desativado");
     }
   }
 
@@ -476,7 +463,7 @@ export function RequestForm() {
                             <Button type="button" variant="ghost" size="icon" onClick={() => {
                                 const updatedAttachments = [...attachments];
                                 updatedAttachments.splice(index, 1);
-                                form.setValue("attachments", updatedAttachments);
+                                form.setValue("attachments", updatedAttachments, { shouldValidate: true });
                             }}><X className="h-4 w-4" /></Button>
                           </li>
                         ))}
@@ -527,8 +514,8 @@ export function RequestForm() {
             )}
           </CardContent>
         </Card>
-
-        <Button type="submit" size="lg" disabled={isSubmitting}>
+        
+        <Button type="submit" size="lg" disabled={isSubmitting || !form.formState.isValid}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Enviar Solicitação
         </Button>
@@ -536,3 +523,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
