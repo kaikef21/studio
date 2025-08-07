@@ -186,6 +186,7 @@ export function RequestForm() {
     }
 
     try {
+        console.log("Attachments no onSubmit:", values.attachments);
         let uploadedAttachments: { name: string; url: string }[] = [];
 
         if (values.attachments && values.attachments.length > 0) {
@@ -208,6 +209,7 @@ export function RequestForm() {
                                 console.log(`✅ Upload concluído para ${file.name}`);
                                 resolve({ name: file.name, url: downloadURL });
                             } catch (error) {
+                                console.error(`❌ Erro ao obter URL de download para ${file.name}:`, error);
                                 reject(error);
                             }
                         }
@@ -287,10 +289,6 @@ export function RequestForm() {
     return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
   }
   
-  // console.log("Form isValid?", form.formState.isValid)
-  // console.log("Form values", form.getValues())
-  // console.log("Erros de validação:", form.formState.errors)
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
