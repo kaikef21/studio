@@ -2,7 +2,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, Controller } from "react-hook-form"
 import * as z from "zod"
 import { Button } from "@/components/ui/button"
 import {
@@ -180,16 +180,13 @@ export function RequestForm() {
         
         if (filesToUpload && filesToUpload.length > 0) {
             const uploadPromises = filesToUpload.map(async (file) => {
-                if (!(file instanceof File)) {
-                    throw new Error("Formato de anexo inválido detectado.");
-                }
-                const uniqueName = `${Date.now()}_${file.name}`;
-                const storageRef = ref(storage, `attachments/${uniqueName}`);
+                const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
                 await uploadBytes(storageRef, file);
                 const downloadURL = await getDownloadURL(storageRef);
                 return { name: file.name, url: downloadURL };
             });
-            uploadedAttachments = await Promise.all(uploadPromises);
+            const results = await Promise.all(uploadPromises);
+            uploadedAttachments = results;
         }
     
         const userDocRef = doc(db, "users", currentUser.id);
@@ -405,7 +402,7 @@ export function RequestForm() {
             )}
         />
 
-        <FormField
+        <Controller
           control={form.control}
           name="attachments"
           render={({ field }) => (
@@ -425,6 +422,7 @@ export function RequestForm() {
             </FormItem>
           )}
         />
+
 
         <Card className="bg-muted/50">
           <CardHeader>
