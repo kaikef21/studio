@@ -483,11 +483,6 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   }, [params.id, toast, notFound]);
 
   useEffect(() => {
-    // Redirect if ID seems malformed to avoid unnecessary Firestore reads
-    if (params.id.length > 25) { 
-        router.push("/dashboard/requests");
-        return;
-    }
     fetchRequestData();
   }, [fetchRequestData, params.id, router]);
 
@@ -776,3 +771,5 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     </div>
   );
 }
+
+    
