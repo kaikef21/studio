@@ -27,7 +27,7 @@ export function Sidebar() {
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
-        return pathname.startsWith(href);
+        return pathname.startsWith(href) && !pathname.startsWith('/dashboard/settings');
     }
   
     return (
@@ -49,7 +49,7 @@ export function Sidebar() {
                                     href={item.href}
                                     className={cn(
                                         "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                        isActive(item.href) && !pathname.startsWith('/dashboard/settings')
+                                        isActive(item.href)
                                         ? "bg-accent text-accent-foreground"
                                         : "text-muted-foreground hover:text-foreground"
                                     )}
