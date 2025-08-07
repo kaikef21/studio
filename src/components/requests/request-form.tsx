@@ -50,7 +50,7 @@ const formSchema = z.object({
     required_error: "Você precisa selecionar o tipo de mudança."
   }),
   unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
-  impactedAreaIds: z.array(z.string()).min(1, "Selecione um fluxo de trabalho para definir as áreas impactadas."),
+  impactedAreaIds: z.array(z.string()),
   attachments: z.custom<File[]>().optional(),
 })
 
@@ -103,6 +103,7 @@ export function RequestForm() {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
+    mode: "onChange",
     defaultValues: {
       title: "",
       justification: "",
@@ -187,7 +188,6 @@ export function RequestForm() {
     try {
         let uploadedAttachments: { name: string; url: string }[] = [];
 
-        // Handle file uploads if there are any
         if (values.attachments && values.attachments.length > 0) {
             console.log("🔄 Iniciando upload dos anexos:", values.attachments);
             const uploadPromises = values.attachments.map(file => {
@@ -197,9 +197,7 @@ export function RequestForm() {
 
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        (snapshot) => {
-                             // Can be used to display progress
-                        },
+                        (snapshot) => {},
                         (error) => {
                             console.error(`❌ Erro no upload de ${file.name}:`, error);
                             reject(error);
@@ -288,6 +286,10 @@ export function RequestForm() {
   if (isLoadingData) {
     return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
   }
+  
+  // console.log("Form isValid?", form.formState.isValid)
+  // console.log("Form values", form.getValues())
+  // console.log("Erros de validação:", form.formState.errors)
 
   return (
     <Form {...form}>
