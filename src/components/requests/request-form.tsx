@@ -1,8 +1,8 @@
 
 "use client"
 
-import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { useState, useEffect, useCallback } from "react"
+import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Input } from "@/components/ui/input"
@@ -18,7 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { db, storage } from "@/lib/firebase"
-import { collection, addDoc, getDoc, doc } from "firebase/firestore"
+import { collection, addDoc, getDoc, doc, query, getDocs } from "firebase/firestore"
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
@@ -27,7 +27,6 @@ import type { ChangeRequest, User } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group"
-import { useEffect, useCallback } from "react"
 import type { Area } from "@/lib/types"
 import { DIRECTORATES } from "@/lib/types"
 
@@ -138,10 +137,6 @@ export function RequestForm() {
         
         if (filesToUpload && filesToUpload.length > 0) {
             const uploadPromises = filesToUpload.map(async (file) => {
-                if (!(file instanceof File)) {
-                    console.error("Item inválido detectado em anexos:", file);
-                    throw new Error("Formato de anexo inválido detectado.");
-                }
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 await uploadBytes(storageRef, file);
@@ -364,31 +359,25 @@ export function RequestForm() {
             )}
         />
 
-        <FormField
-          control={form.control}
-          name="attachments"
-          render={({ field: { onChange, value, ...rest } }) => (
-            <FormItem>
-              <FormLabel>Anexos</FormLabel>
-              <FormControl>
-                <Input
-                  type="file"
-                  multiple
-                  onChange={(e) => {
-                    const files = e.target.files ? Array.from(e.target.files) : [];
-                    onChange(files);
-                  }}
-                  {...rest}
-                />
-              </FormControl>
-              <FormMessage />
-              {value?.length && (
-                <div className="text-sm text-muted-foreground">
-                    Arquivos selecionados: {value.map(f => f.name).join(', ')}
-                </div>
-              )}
-            </FormItem>
-          )}
+        <Controller
+            control={form.control}
+            name="attachments"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Anexos</FormLabel>
+                <FormControl>
+                    <Input
+                    type="file"
+                    multiple
+                    onChange={(e) => {
+                        const files = e.target.files ? Array.from(e.target.files) : [];
+                        field.onChange(files);
+                    }}
+                    />
+                </FormControl>
+                <FormMessage />
+                </FormItem>
+            )}
         />
         
         <Button type="submit" size="lg" disabled={isSubmitting || !form.formState.isValid}>
