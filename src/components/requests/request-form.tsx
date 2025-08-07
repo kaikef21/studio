@@ -51,7 +51,7 @@ const formSchema = z.object({
     required_error: "Você precisa selecionar o tipo de mudança."
   }),
   unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
-  impactedAreaIds: z.array(z.string()).min(1, { message: "As áreas impactadas são selecionadas automaticamente com base no fluxo." }),
+  impactedAreaIds: z.array(z.string()),
   attachments: z.array(z.instanceof(File)).optional(),
 })
 
@@ -176,6 +176,7 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log("🚀 onSubmit chamado com valores:", values);
     setIsSubmitting(true);
 
     if (!currentUser) {
@@ -188,8 +189,15 @@ export function RequestForm() {
         let uploadedAttachments: { name: string; url: string }[] = [];
         const filesToUpload = values.attachments;
         
+        console.log("Arquivos para upload:", filesToUpload);
         if (filesToUpload && filesToUpload.length > 0) {
+            console.log("Iniciando upload de arquivos...");
             const uploadPromises = filesToUpload.map(async (file) => {
+                // Check if file is actually a File object
+                if (!(file instanceof File)) {
+                    console.error("Item inválido detectado nos anexos:", file);
+                    throw new Error("Formato de anexo inválido detectado.");
+                }
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 await uploadBytes(storageRef, file);
@@ -198,14 +206,17 @@ export function RequestForm() {
             });
             
             uploadedAttachments = await Promise.all(uploadPromises);
+            console.log("Upload de arquivos concluído:", uploadedAttachments);
         }
     
+        console.log("Buscando dados do usuário...");
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
         if (!userDoc.exists()) {
             throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
         }
         const userData = userDoc.data() as User;
+        console.log("Dados do usuário encontrados:", userData.name);
     
         const newRequestData: Omit<ChangeRequest, "id"> = {
             title: values.title,
@@ -236,9 +247,11 @@ export function RequestForm() {
             type: values.type,
             unit: values.unit,
         };
-        
-        const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
 
+        console.log("Salvando solicitação no Firestore...");
+        const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
+        console.log("Solicitação salva com sucesso, id:", docRef.id);
+        
         toast({
             title: "Solicitação Enviada",
             description: "Sua solicitação foi enviada para revisão.",
@@ -247,7 +260,7 @@ export function RequestForm() {
         router.push(`/dashboard/requests/${docRef.id}`);
 
     } catch (error) {
-        console.error("Erro no processo de envio:", error);
+        console.error("❌ Erro no processo de envio:", error);
         toast({
             variant: "destructive",
             title: "Erro ao Enviar",
@@ -255,6 +268,7 @@ export function RequestForm() {
         });
     } finally {
         setIsSubmitting(false);
+        console.log("🔚 onSubmit finalizado - loading desativado");
     }
   }
 
@@ -416,42 +430,21 @@ export function RequestForm() {
         <FormField
           control={form.control}
           name="attachments"
-          render={({ field }) => (
+          render={({ field: { onChange, value, ...rest } }) => (
             <FormItem>
               <FormLabel>Anexos de Documentos</FormLabel>
               <FormControl>
-                <div
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (e.dataTransfer.files) {
-                      const newFiles = Array.from(e.dataTransfer.files);
-                      const currentFiles = field.value || [];
-                      field.onChange([...currentFiles, ...newFiles]);
-                    }
-                  }}
-                  onDragOver={(e) => e.preventDefault()}
-                  className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80"
-                >
-                  <label htmlFor="dropzone-file" className={cn("flex flex-col items-center justify-center w-full h-full", { "hidden": attachments.length > 0 })}>
-                    <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
-                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
-                    <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
-                  </label>
-                  <input
-                    id="dropzone-file"
+                 <Input
                     type="file"
-                    className="hidden"
                     multiple
                     onChange={(e) => {
-                      if (e.target.files) {
-                        const newFiles = Array.from(e.target.files);
-                        const currentFiles = field.value || [];
-                        field.onChange([...currentFiles, ...newFiles]);
-                      }
+                        const files = e.target.files ? Array.from(e.target.files) : [];
+                        onChange(files);
                     }}
-                  />
-                  {attachments.length > 0 && (
-                    <div className="p-4 w-full">
+                    />
+              </FormControl>
+                 {attachments && attachments.length > 0 && (
+                    <div className="p-4 w-full border rounded-lg mt-2">
                       <p className="text-sm font-medium mb-2">Arquivos selecionados:</p>
                       <ul className="space-y-2">
                         {attachments.map((file, index) => (
@@ -470,13 +463,10 @@ export function RequestForm() {
                       </ul>
                     </div>
                   )}
-                </div>
-              </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-
 
         <Card className="bg-muted/50">
           <CardHeader>
