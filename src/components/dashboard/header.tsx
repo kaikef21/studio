@@ -9,7 +9,7 @@ import {
   PanelLeft,
   Search,
   Bell,
-  Users,
+  User,
   Moon,
   Sun,
   LogOut,
@@ -50,7 +50,7 @@ import { Skeleton } from "../ui/skeleton";
 
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
-    { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
+    { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
 ];
 
 export function Header() {
@@ -72,6 +72,8 @@ export function Header() {
           return 'usuários';
       case 'units':
           return 'unidades'
+      case 'profile':
+          return 'perfil'
       default:
         return segment;
     }
@@ -156,22 +158,6 @@ export function Header() {
           <span className="sr-only">Alternar tema</span>
       </Button>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="relative">
-            <Bell className="h-5 w-5" />
-            <span className="sr-only">Abrir notificações</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Notificações</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-           <DropdownMenuItem>
-             Nenhuma notificação nova.
-           </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
       {isLoading ? (
         <Skeleton className="h-9 w-9 rounded-full" />
       ) : (
@@ -197,22 +183,17 @@ export function Header() {
                 <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
+                    <Link href="/dashboard/profile">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Meu Perfil</span>
+                    </Link>
+                </DropdownMenuItem>
+                 <DropdownMenuItem asChild>
                     <Link href="/dashboard/settings/areas">
                         <Settings className="mr-2 h-4 w-4" />
                         <span>Configurações</span>
                     </Link>
                 </DropdownMenuItem>
-                <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                    {theme === "light" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-                    <span>Alternar Tema</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                    <DropdownMenuItem onClick={() => setTheme("light")}>Claro</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTheme("dark")}>Escuro</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTheme("system")}>Sistema</DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                </DropdownMenuSub>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />

@@ -9,9 +9,10 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { RequestsTable } from "@/components/requests/requests-table";
 import { useState, useEffect, useCallback } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, query, orderBy, limit } from "firebase/firestore";
+import { collection, getDocs, query, orderBy } from "firebase/firestore";
 import type { ChangeRequest } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { RequestsOverTimeChart } from "@/components/dashboard/requests-over-time-chart";
 
 export default function Dashboard() {
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
@@ -33,7 +34,7 @@ export default function Dashboard() {
       const rejeitado = allRequests.filter(r => r.status === 'Rejeitado').length;
 
       setStats({ total, emAprovacao, aprovado, rejeitado });
-      setRequests(allRequests.slice(0, 5)); // Pega as 5 mais recentes para a tabela
+      setRequests(allRequests); 
 
     } catch (error) {
       console.error("Erro ao buscar dados do painel: ", error);
@@ -58,7 +59,7 @@ export default function Dashboard() {
           <Button asChild>
             <Link href="/dashboard/requests/new">
               <PlusCircle className="mr-2 h-4 w-4" />
-              Nova Solicitação de Mudança
+              Nova Solicitação
             </Link>
           </Button>
         </div>
@@ -77,15 +78,26 @@ export default function Dashboard() {
             <StatCard Icon={XCircle} title="Rejeitadas" value={stats.rejeitado.toString()} description="Solicitações que foram rejeitadas." />
           </div>
 
-          <Card>
-            <CardHeader>
-                <CardTitle>Solicitações Recentes</CardTitle>
-                <CardDescription>As últimas 5 solicitações enviadas ao sistema.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <RequestsTable requests={requests} />
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                  <CardTitle>Solicitações Recentes</CardTitle>
+                  <CardDescription>As últimas 5 solicitações enviadas ao sistema.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <RequestsTable requests={requests.slice(0, 5)} showPagination={false} />
+              </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Volume de Solicitações</CardTitle>
+                    <CardDescription>Volume de novas solicitações criadas nos últimos meses.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <RequestsOverTimeChart requests={requests} />
+                </CardContent>
+            </Card>
+          </div>
         </>
       )}
     </div>

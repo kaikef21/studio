@@ -7,6 +7,7 @@ import {
   Home,
   FileText,
   Settings,
+  User,
 } from "lucide-react"
 import { AppLogo } from "@/components/logo";
 import {
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils"
 
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
-    { href: "/dashboard/requests", icon: FileText, label: "Solicitações de Mudança" },
+    { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
 ]
 
 export function Sidebar() {
@@ -27,10 +28,11 @@ export function Sidebar() {
 
     const isActive = (href: string) => {
         if (href === "/dashboard") return pathname === href;
-        return pathname.startsWith(href);
+        return pathname.startsWith(href) && !pathname.startsWith('/dashboard/settings') && !pathname.startsWith('/dashboard/profile');
     }
     
     const areSettingsActive = pathname.startsWith("/dashboard/settings");
+    const isProfileActive = pathname.startsWith("/dashboard/profile");
   
     return (
         <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
@@ -51,7 +53,7 @@ export function Sidebar() {
                                     href={item.href}
                                     className={cn(
                                         "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                        isActive(item.href) && !areSettingsActive
+                                        isActive(item.href)
                                         ? "bg-accent text-accent-foreground"
                                         : "text-muted-foreground hover:text-foreground"
                                     )}
@@ -63,6 +65,25 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
+                </nav>
+                 <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Link
+                                href="/dashboard/profile"
+                                className={cn(
+                                    "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
+                                    isProfileActive
+                                    ? "bg-accent text-accent-foreground"
+                                    : "text-muted-foreground hover:text-foreground"
+                                )}
+                            >
+                                <User className="h-5 w-5" />
+                                <span className="sr-only">Meu Perfil</span>
+                            </Link>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">Meu Perfil</TooltipContent>
+                    </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Link
