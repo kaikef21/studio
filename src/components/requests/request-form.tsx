@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { summarizeChangeRequestForReviewer } from "@/ai/flows/summarize-change-request"
 import { useState, useEffect, useCallback } from "react"
-import { Loader2, Sparkles, Upload, File as FileIcon, X } from "lucide-react"
+import { Loader2, Sparkles } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -28,15 +28,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { db, storage } from "@/lib/firebase"
-import { collection, addDoc, getDocs, query, serverTimestamp, doc, getDoc } from "firebase/firestore"
+import { collection, addDoc, getDocs, query, doc, getDoc } from "firebase/firestore"
 import { ref, getDownloadURL, uploadBytes } from "firebase/storage"
 import type { Area, User, ChangeRequest } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { DIRECTORATES } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -117,24 +116,16 @@ export function RequestForm() {
     },
   })
   
-  const attachments = form.watch("attachments") ?? []
-
   const selectedWorkflow = form.watch("workflow");
 
   useEffect(() => {
     if (selectedWorkflow) {
         let areasForWorkflow: Area[] = [];
-
-        // Always include committee areas
         areasForWorkflow.push(...allAreas.filter(area => area.type === 'Comitê de Mudanças'));
-
-        // If workflow is 'Viabilidade Industrial', also include those areas
         if (selectedWorkflow === 'Viabilidade Industrial') {
              areasForWorkflow.push(...allAreas.filter(area => area.type === 'Viabilidade Industrial'));
         }
-        
         const areaIds = [...new Set(areasForWorkflow.map(a => a.id))];
-
         form.setValue("impactedAreaIds", areaIds);
     } else {
         form.setValue("impactedAreaIds", []);
@@ -176,9 +167,7 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log("🚀 onSubmit chamado com valores:", values);
     setIsSubmitting(true);
-
     if (!currentUser) {
         toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
         setIsSubmitting(false);
@@ -189,13 +178,9 @@ export function RequestForm() {
         let uploadedAttachments: { name: string; url: string }[] = [];
         const filesToUpload = values.attachments;
         
-        console.log("Arquivos para upload:", filesToUpload);
         if (filesToUpload && filesToUpload.length > 0) {
-            console.log("Iniciando upload de arquivos...");
             const uploadPromises = filesToUpload.map(async (file) => {
-                // Check if file is actually a File object
                 if (!(file instanceof File)) {
-                    console.error("Item inválido detectado nos anexos:", file);
                     throw new Error("Formato de anexo inválido detectado.");
                 }
                 const uniqueName = `${Date.now()}_${file.name}`;
@@ -204,19 +189,15 @@ export function RequestForm() {
                 const downloadURL = await getDownloadURL(storageRef);
                 return { name: file.name, url: downloadURL };
             });
-            
             uploadedAttachments = await Promise.all(uploadPromises);
-            console.log("Upload de arquivos concluído:", uploadedAttachments);
         }
     
-        console.log("Buscando dados do usuário...");
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
         if (!userDoc.exists()) {
             throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
         }
         const userData = userDoc.data() as User;
-        console.log("Dados do usuário encontrados:", userData.name);
     
         const newRequestData: Omit<ChangeRequest, "id"> = {
             title: values.title,
@@ -227,7 +208,7 @@ export function RequestForm() {
                 objective: values.objective,
             },
             submittedById: currentUser.id,
-            submittedDate: serverTimestamp(),
+            submittedDate: new Date().toISOString(),
             status: "Aguardando Revisão Inicial",
             attachments: uploadedAttachments,
             timeline: [{
@@ -248,9 +229,7 @@ export function RequestForm() {
             unit: values.unit,
         };
 
-        console.log("Salvando solicitação no Firestore...");
         const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
-        console.log("Solicitação salva com sucesso, id:", docRef.id);
         
         toast({
             title: "Solicitação Enviada",
@@ -260,7 +239,7 @@ export function RequestForm() {
         router.push(`/dashboard/requests/${docRef.id}`);
 
     } catch (error) {
-        console.error("❌ Erro no processo de envio:", error);
+        console.error("Erro no processo de envio:", error);
         toast({
             variant: "destructive",
             title: "Erro ao Enviar",
@@ -268,7 +247,6 @@ export function RequestForm() {
         });
     } finally {
         setIsSubmitting(false);
-        console.log("🔚 onSubmit finalizado - loading desativado");
     }
   }
 
@@ -430,39 +408,19 @@ export function RequestForm() {
         <FormField
           control={form.control}
           name="attachments"
-          render={({ field: { onChange, value, ...rest } }) => (
+          render={({ field }) => (
             <FormItem>
-              <FormLabel>Anexos de Documentos</FormLabel>
+              <FormLabel>Anexos</FormLabel>
               <FormControl>
-                 <Input
-                    type="file"
-                    multiple
-                    onChange={(e) => {
-                        const files = e.target.files ? Array.from(e.target.files) : [];
-                        onChange(files);
-                    }}
-                    />
+                <Input
+                  type="file"
+                  multiple
+                  onChange={(e) => {
+                    const files = e.target.files ? Array.from(e.target.files) : [];
+                    field.onChange(files);
+                  }}
+                />
               </FormControl>
-                 {attachments && attachments.length > 0 && (
-                    <div className="p-4 w-full border rounded-lg mt-2">
-                      <p className="text-sm font-medium mb-2">Arquivos selecionados:</p>
-                      <ul className="space-y-2">
-                        {attachments.map((file, index) => (
-                          <li key={`${file.name}-${index}`} className="flex items-center justify-between p-2 border rounded-lg bg-background">
-                            <div className="flex items-center gap-2">
-                              <FileIcon className="h-5 w-5 text-muted-foreground" />
-                              <span className="text-sm truncate max-w-xs">{file.name}</span>
-                            </div>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => {
-                                const updatedAttachments = [...attachments];
-                                updatedAttachments.splice(index, 1);
-                                form.setValue("attachments", updatedAttachments, { shouldValidate: true });
-                            }}><X className="h-4 w-4" /></Button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
               <FormMessage />
             </FormItem>
           )}
@@ -513,5 +471,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
