@@ -36,6 +36,7 @@ import { ref, getDownloadURL, uploadBytesResumable } from "firebase/storage"
 import type { Area, User, ChangeRequest } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { DIRECTORATES } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 const formSchema = z.object({
   title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
@@ -51,7 +52,7 @@ const formSchema = z.object({
   }),
   unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
   impactedAreaIds: z.array(z.string()),
-  attachments: z.custom<File[]>().optional(),
+  attachments: z.array(z.instanceof(File)).optional(),
 })
 
 interface Unit {
@@ -179,15 +180,14 @@ export function RequestForm() {
     setIsSubmitting(true);
 
     if (!currentUser) {
-        console.log("❌ Usuário não está logado");
         toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
         setIsSubmitting(false);
         return;
     }
 
     try {
-        console.log("Attachments no onSubmit:", values.attachments);
         let uploadedAttachments: { name: string; url: string }[] = [];
+        console.log("Attachments no onSubmit:", values.attachments);
 
         if (values.attachments && values.attachments.length > 0) {
             console.log("🔄 Iniciando upload dos anexos:", values.attachments);
@@ -198,7 +198,7 @@ export function RequestForm() {
 
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        (snapshot) => {},
+                        (snapshot) => {}, // progress
                         (error) => {
                             console.error(`❌ Erro no upload de ${file.name}:`, error);
                             reject(error);
@@ -441,57 +441,67 @@ export function RequestForm() {
         />
 
         <FormField
-            control={form.control}
-            name="attachments"
-            render={({ field: { onChange, onBlur, name, ref } }) => (
+          control={form.control}
+          name="attachments"
+          render={({ field }) => (
             <FormItem>
-                <FormLabel>Anexos de Documentos</FormLabel>
-                <FormControl>
-                    <div className="flex items-center justify-center w-full">
-                        <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
-                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                                <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
-                                <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
-                                <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
+              <FormLabel>Anexos de Documentos</FormLabel>
+              <FormControl>
+                <div
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer.files) {
+                      const newFiles = Array.from(e.dataTransfer.files);
+                      const currentFiles = field.value || [];
+                      field.onChange([...currentFiles, ...newFiles]);
+                    }
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
+                  className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80"
+                >
+                  <label htmlFor="dropzone-file" className={cn("flex flex-col items-center justify-center w-full h-full", { "hidden": attachments.length > 0 })}>
+                    <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
+                    <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
+                    <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
+                  </label>
+                  <input
+                    id="dropzone-file"
+                    type="file"
+                    className="hidden"
+                    multiple
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        const newFiles = Array.from(e.target.files);
+                        const currentFiles = field.value || [];
+                        field.onChange([...currentFiles, ...newFiles]);
+                      }
+                    }}
+                  />
+                  {attachments.length > 0 && (
+                    <div className="p-4 w-full">
+                      <p className="text-sm font-medium mb-2">Arquivos selecionados:</p>
+                      <ul className="space-y-2">
+                        {attachments.map((file, index) => (
+                          <li key={`${file.name}-${index}`} className="flex items-center justify-between p-2 border rounded-lg bg-background">
+                            <div className="flex items-center gap-2">
+                              <FileIcon className="h-5 w-5 text-muted-foreground" />
+                              <span className="text-sm truncate max-w-xs">{file.name}</span>
                             </div>
-                            <input 
-                                id="dropzone-file" 
-                                type="file" 
-                                className="hidden" 
-                                multiple
-                                onChange={(e) => {
-                                    const currentFiles = form.getValues("attachments") ?? [];
-                                    const newFiles = e.target.files ? Array.from(e.target.files) : [];
-                                    onChange([...currentFiles, ...newFiles]);
-                                }}
-                                ref={ref}
-                            />
-                        </label>
+                            <Button type="button" variant="ghost" size="icon" onClick={() => {
+                                const updatedAttachments = [...attachments];
+                                updatedAttachments.splice(index, 1);
+                                form.setValue("attachments", updatedAttachments);
+                            }}><X className="h-4 w-4" /></Button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                </FormControl>
-                {attachments.length > 0 && (
-                <div className="mt-4 space-y-2">
-                <p className="text-sm font-medium">Arquivos selecionados:</p>
-                <ul className="space-y-2">
-                    {attachments.map((file, index) => (
-                    <li key={`${file.name}-${index}`} className="flex items-center justify-between p-2 border rounded-lg bg-muted/50">
-                        <div className="flex items-center gap-2">
-                        <FileIcon className="h-5 w-5 text-muted-foreground" />
-                        <span className="text-sm">{file.name}</span>
-                        </div>
-                        <Button type="button" variant="ghost" size="icon" onClick={() => {
-                            const updatedAttachments = [...attachments];
-                            updatedAttachments.splice(index, 1);
-                            form.setValue("attachments", updatedAttachments);
-                        }}><X className="h-4 w-4" /></Button>
-                    </li>
-                    ))}
-                </ul>
+                  )}
                 </div>
-            )}
-            <FormMessage />
+              </FormControl>
+              <FormMessage />
             </FormItem>
-        )}
+          )}
         />
 
 
@@ -540,3 +550,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
