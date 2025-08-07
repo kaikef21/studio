@@ -11,6 +11,18 @@ interface RequestsOverTimeChartProps {
   requests: ChangeRequest[];
 }
 
+function getDateFromRequest(submittedDate: ChangeRequest['submittedDate']): Date {
+    if (!submittedDate) return new Date();
+    if (typeof submittedDate === 'string') {
+        return new Date(submittedDate);
+    }
+    // Handle Firestore Timestamp
+    if ('toDate' in submittedDate && typeof submittedDate.toDate === 'function') {
+        return submittedDate.toDate();
+    }
+    return new Date();
+}
+
 export function RequestsOverTimeChart({ requests }: RequestsOverTimeChartProps) {
   const chartData = Array.from({ length: 6 }).map((_, i) => {
     const month = subMonths(new Date(), 5 - i);
@@ -21,7 +33,8 @@ export function RequestsOverTimeChart({ requests }: RequestsOverTimeChartProps) 
   });
 
   requests.forEach(request => {
-    const requestMonthStr = format(new Date(request.submittedDate as string), 'MMM/yy', { locale: ptBR });
+    const requestDate = getDateFromRequest(request.submittedDate);
+    const requestMonthStr = format(requestDate, 'MMM/yy', { locale: ptBR });
     const monthData = chartData.find(d => d.month === requestMonthStr);
     if (monthData) {
       monthData.total += 1;
