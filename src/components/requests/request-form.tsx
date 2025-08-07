@@ -195,13 +195,14 @@ export function RequestForm() {
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 const uploadTask = uploadBytesResumable(storageRef, file);
 
-                // Wrap uploadTask in a Promise
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        null, // We can ignore progress updates for now
+                        (snapshot) => {
+                             // Can be used to display progress
+                        },
                         (error) => {
                             console.error(`❌ Erro no upload de ${file.name}:`, error);
-                            reject(error); // Reject the promise on error
+                            reject(error);
                         },
                         async () => {
                             try {
