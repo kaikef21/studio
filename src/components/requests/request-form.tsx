@@ -181,35 +181,6 @@ export function RequestForm() {
     setAttachments(prev => prev.filter(file => file.name !== fileName));
   }
   
-  const uploadFileAndGetURL = (file: File): Promise<{ name: string; url: string }> => {
-    return new Promise((resolve, reject) => {
-      const uniqueName = `${Date.now()}_${file.name}`;
-      const storageRef = ref(storage, `attachments/${uniqueName}`);
-      const uploadTask = uploadBytesResumable(storageRef, file);
-  
-      uploadTask.on(
-        "state_changed",
-        (snapshot) => {
-           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-           console.log(`Upload de ${file.name} está ${progress.toFixed(2)}% concluído`);
-        },
-        (error) => {
-          console.error(`Falha no upload de ${file.name}:`, error);
-          reject(error);
-        },
-        async () => {
-          try {
-            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-            resolve({ name: file.name, url: downloadURL });
-          } catch (error) {
-            console.error(`Falha ao obter URL de download para ${file.name}:`, error);
-            reject(error);
-          }
-        }
-      );
-    });
-  };
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
   
@@ -218,12 +189,33 @@ export function RequestForm() {
       setIsSubmitting(false);
       return;
     }
-  
+
     try {
-      // 1. Upload all attachments to Firebase Storage and get their URLs
-      const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
-      const uploadedAttachments = await Promise.all(uploadPromises);
-  
+      let uploadedAttachments: { name: string, url: string }[] = [];
+
+      // 1. Upload files to Firebase Storage if any exist
+      if (attachments.length > 0) {
+        const uploadPromises = attachments.map(file => {
+          const uniqueName = `${Date.now()}_${file.name}`;
+          const storageRef = ref(storage, `attachments/${uniqueName}`);
+          const uploadTask = uploadBytesResumable(storageRef, file);
+          
+          return new Promise<{ name: string, url: string }>((resolve, reject) => {
+            uploadTask.on(
+              "state_changed",
+              null, // We can add a progress handler here if needed
+              (error) => reject(error),
+              async () => {
+                const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                resolve({ name: file.name, url: downloadURL });
+              }
+            );
+          });
+        });
+        
+        uploadedAttachments = await Promise.all(uploadPromises);
+      }
+      
       // 2. Get full user profile to embed in the timeline
       const userDocRef = doc(db, "users", currentUser.id);
       const userDoc = await getDoc(userDocRef);
@@ -244,7 +236,7 @@ export function RequestForm() {
         submittedById: currentUser.id,
         submittedDate: serverTimestamp(),
         status: "Aguardando Revisão Inicial",
-        attachments: uploadedAttachments, // Array of { name, url } objects
+        attachments: uploadedAttachments,
         timeline: [
           {
             userId: currentUser.id,
@@ -282,7 +274,6 @@ export function RequestForm() {
         description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
       });
     } finally {
-      // 5. Always reset submitting state
       setIsSubmitting(false);
     }
   }
@@ -520,5 +511,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
