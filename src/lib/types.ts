@@ -88,7 +88,6 @@ export type ChangeRequest = {
   status: ChangeRequestStatus;
   workflow: AreaType;
   impactedAreaIds: string[];
-  attachments: { name: string; url: string }[];
   timeline: RequestEvent[];
   approvals: {
     viability: AreaApproval[];
@@ -99,5 +98,3 @@ export type ChangeRequest = {
   deadline?: string;
   unit: string;
 };
-
-    

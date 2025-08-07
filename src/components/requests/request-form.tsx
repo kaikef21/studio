@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useForm, Controller } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Input } from "@/components/ui/input"
@@ -18,15 +18,14 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { db } from "@/lib/firebase"
-import { collection, addDoc, getDoc, doc, query, getDocs } from "firebase/firestore"
+import { collection, addDoc, getDoc, doc, getDocs, query } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
-import type { ChangeRequest, User } from "@/lib/types"
+import type { ChangeRequest, User, Area } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group"
-import type { Area } from "@/lib/types"
 import { DIRECTORATES } from "@/lib/types"
 
 
@@ -147,7 +146,6 @@ export function RequestForm() {
             submittedById: currentUser.id,
             submittedDate: new Date().toISOString(),
             status: "Aguardando Revisão Inicial",
-            attachments: [],
             timeline: [{
                 userId: currentUser.id,
                 user: { name: userData.name, avatarUrl: userData.avatarUrl },

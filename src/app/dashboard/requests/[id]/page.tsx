@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { File, Paperclip, Calendar, Briefcase, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download } from "lucide-react";
+import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -760,20 +760,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
           <CardHeader><CardTitle>Áreas Impactadas</CardTitle></CardHeader>
           <CardContent><div className="flex flex-wrap gap-2">{impactedAreasDetails.map(area => (<Badge key={area.id} variant="secondary">{area.name}</Badge>))}</div></CardContent>
         </Card>
-
-        <Card>
-          <CardHeader><CardTitle>Anexos</CardTitle></CardHeader>
-          <CardContent>
-            {request.attachments && request.attachments.length > 0 ? (
-                <ul className="space-y-2">{request.attachments.map(att => (<li key={att.name}><a href={att.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline"><Paperclip className="h-4 w-4" />{att.name}</a></li>))}</ul>
-            ) : (<p className="text-muted-foreground text-sm">Sem anexos.</p>)}
-          </CardContent>
-        </Card>
       </div>
     </div>
   );
 }
-
-    
-
-    
