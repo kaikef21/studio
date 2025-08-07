@@ -14,10 +14,13 @@ interface RequestsOverTimeChartProps {
 function getDateFromRequest(submittedDate: ChangeRequest['submittedDate']): Date {
     if (!submittedDate) return new Date();
     if (typeof submittedDate === 'string') {
-        return new Date(submittedDate);
+        const d = new Date(submittedDate);
+        if (!isNaN(d.getTime())) {
+            return d;
+        }
     }
     // Handle Firestore Timestamp
-    if ('toDate' in submittedDate && typeof submittedDate.toDate === 'function') {
+    if (submittedDate && 'toDate' in submittedDate && typeof submittedDate.toDate === 'function') {
         return submittedDate.toDate();
     }
     return new Date();
@@ -34,6 +37,7 @@ export function RequestsOverTimeChart({ requests }: RequestsOverTimeChartProps) 
 
   requests.forEach(request => {
     const requestDate = getDateFromRequest(request.submittedDate);
+    if (isNaN(requestDate.getTime())) return;
     const requestMonthStr = format(requestDate, 'MMM/yy', { locale: ptBR });
     const monthData = chartData.find(d => d.month === requestMonthStr);
     if (monthData) {
@@ -55,7 +59,7 @@ export function RequestsOverTimeChart({ requests }: RequestsOverTimeChartProps) 
         <BarChart
           accessibilityLayer
           data={chartData}
-          margin={{ top: 20, right: 20, left: 0, bottom: 0 }}
+          margin={{ top: 20, right: 20, left: -10, bottom: 0 }}
         >
           <CartesianGrid vertical={false} />
           <XAxis

@@ -28,6 +28,7 @@ import {
 type RequestsTableProps = {
   requests: ChangeRequest[];
   showPagination?: boolean;
+  showIdColumn?: boolean;
 };
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
@@ -48,7 +49,7 @@ const getSubmittedDate = (date: ChangeRequest['submittedDate']) => {
     return 'Data inválida';
 }
 
-const RequestRow = ({ request }: { request: ChangeRequest }) => {
+const RequestRow = ({ request, showIdColumn }: { request: ChangeRequest, showIdColumn: boolean }) => {
     const router = useRouter();
     const [submittedBy, setSubmittedBy] = useState<string>('Carregando...');
 
@@ -74,7 +75,7 @@ const RequestRow = ({ request }: { request: ChangeRequest }) => {
     
     return (
         <TableRow onClick={handleRowClick} className="cursor-pointer">
-            <TableCell className="font-medium" onClick={(e) => e.stopPropagation()}><a className="text-primary hover:underline" href={`/dashboard/requests/${request.id}`}>{request.id.substring(0,6)}...</a></TableCell>
+            {showIdColumn && <TableCell className="font-medium" onClick={(e) => e.stopPropagation()}><a className="text-primary hover:underline" href={`/dashboard/requests/${request.id}`}>{request.id.substring(0,6)}...</a></TableCell>}
             <TableCell>{request.title}</TableCell>
             <TableCell>{request.unit}</TableCell>
             <TableCell>
@@ -95,7 +96,7 @@ const RequestRow = ({ request }: { request: ChangeRequest }) => {
 };
 
 
-export function RequestsTable({ requests, showPagination = true }: RequestsTableProps) {
+export function RequestsTable({ requests, showPagination = true, showIdColumn = true }: RequestsTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const totalPages = Math.ceil(requests.length / itemsPerPage);
@@ -111,7 +112,7 @@ export function RequestsTable({ requests, showPagination = true }: RequestsTable
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px]">ID</TableHead>
+              {showIdColumn && <TableHead className="w-[100px]">ID</TableHead>}
               <TableHead>Título</TableHead>
               <TableHead>Unidade</TableHead>
               <TableHead>Status</TableHead>
@@ -122,7 +123,7 @@ export function RequestsTable({ requests, showPagination = true }: RequestsTable
           </TableHeader>
           <TableBody>
             {paginatedRequests.map((request) => (
-              <RequestRow key={request.id} request={request} />
+              <RequestRow key={request.id} request={request} showIdColumn={showIdColumn} />
             ))}
           </TableBody>
         </Table>

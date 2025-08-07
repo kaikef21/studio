@@ -33,8 +33,7 @@ export default function Home() {
 
   // Se não estiver carregando e não houver usuário, mostra a página de login.
   return (
-    <main className="flex min-h-full flex-col">
-      <div className="absolute inset-0 bg-primary/10"></div>
+    <main className="flex min-h-full flex-col bg-muted/40">
       <div className="relative flex flex-1 flex-col items-center justify-center pb-16">
         <div className="flex flex-col items-center gap-3 mb-8">
             <AppLogo className="h-20 w-auto" />
