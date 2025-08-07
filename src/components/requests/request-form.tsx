@@ -220,12 +220,11 @@ export function RequestForm() {
     }
   
     try {
-      let uploadedAttachments: { name: string; url: string }[] = [];
-      if (attachments.length > 0) {
-        const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
-        uploadedAttachments = await Promise.all(uploadPromises);
-      }
+      // 1. Upload all attachments to Firebase Storage and get their URLs
+      const uploadPromises = attachments.map(file => uploadFileAndGetURL(file));
+      const uploadedAttachments = await Promise.all(uploadPromises);
   
+      // 2. Get full user profile to embed in the timeline
       const userDocRef = doc(db, "users", currentUser.id);
       const userDoc = await getDoc(userDocRef);
       if (!userDoc.exists()) {
@@ -233,6 +232,7 @@ export function RequestForm() {
       }
       const userData = userDoc.data() as User;
   
+      // 3. Prepare the new request object for Firestore
       const newRequestData: Omit<ChangeRequest, "id"> = {
         title: values.title,
         justification: values.justification,
@@ -244,7 +244,7 @@ export function RequestForm() {
         submittedById: currentUser.id,
         submittedDate: serverTimestamp(),
         status: "Aguardando Revisão Inicial",
-        attachments: uploadedAttachments,
+        attachments: uploadedAttachments, // Array of { name, url } objects
         timeline: [
           {
             userId: currentUser.id,
@@ -265,6 +265,7 @@ export function RequestForm() {
         unit: values.unit,
       };
   
+      // 4. Add the document to Firestore
       await addDoc(collection(db, "changeRequests"), newRequestData);
   
       toast({
@@ -281,6 +282,7 @@ export function RequestForm() {
         description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
       });
     } finally {
+      // 5. Always reset submitting state
       setIsSubmitting(false);
     }
   }
@@ -518,3 +520,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
