@@ -174,41 +174,55 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log("🚀 onSubmit chamado");
     setIsSubmitting(true);
-  
+
     if (!currentUser) {
-      toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
-      setIsSubmitting(false);
-      return;
+        console.log("❌ Usuário não está logado");
+        toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
+        setIsSubmitting(false);
+        return;
     }
 
     try {
-        let uploadedAttachments: { name: string, url: string }[] = [];
+        let uploadedAttachments: { name: string; url: string }[] = [];
 
+        // Handle file uploads if there are any
         if (values.attachments && values.attachments.length > 0) {
+            console.log("🔄 Iniciando upload dos anexos:", values.attachments);
             const uploadPromises = values.attachments.map(file => {
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 const uploadTask = uploadBytesResumable(storageRef, file);
 
+                // Wrap uploadTask in a Promise
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        null,
+                        null, // We can ignore progress updates for now
                         (error) => {
-                            console.error(`Falha no upload de ${file.name}:`, error);
-                            reject(error);
+                            console.error(`❌ Erro no upload de ${file.name}:`, error);
+                            reject(error); // Reject the promise on error
                         },
                         async () => {
-                            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                            resolve({ name: file.name, url: downloadURL });
+                            try {
+                                const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                                console.log(`✅ Upload concluído para ${file.name}`);
+                                resolve({ name: file.name, url: downloadURL });
+                            } catch (error) {
+                                reject(error);
+                            }
                         }
                     );
                 });
             });
             
             uploadedAttachments = await Promise.all(uploadPromises);
+            console.log("📂 Todas as URLs de upload obtidas:", uploadedAttachments);
+        } else {
+            console.log("📎 Nenhum anexo para fazer upload.");
         }
 
+        console.log("📁 Upload concluído, preparando dados para Firestore");
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
         if (!userDoc.exists()) {
@@ -246,7 +260,9 @@ export function RequestForm() {
             unit: values.unit,
         };
         
+        console.log("📝 Salvando solicitação no Firestore:", newRequestData);
         const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
+        console.log("✅ Solicitação salva com sucesso. ID:", docRef.id);
 
         toast({
             title: "Solicitação Enviada",
@@ -256,7 +272,7 @@ export function RequestForm() {
         router.push(`/dashboard/requests/${docRef.id}`);
 
     } catch (error) {
-        console.error("Erro no processo de envio da solicitação:", error);
+        console.error("❌ Erro no processo de envio:", error);
         toast({
             variant: "destructive",
             title: "Erro ao Enviar",
@@ -264,9 +280,9 @@ export function RequestForm() {
         });
     } finally {
         setIsSubmitting(false);
+        console.log("🔚 onSubmit finalizado - loading desativado");
     }
   }
-  
 
   if (isLoadingData) {
     return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
@@ -523,3 +539,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
