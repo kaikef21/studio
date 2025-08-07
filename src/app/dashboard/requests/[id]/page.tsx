@@ -92,12 +92,21 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
 
         try {
             const requestDocRef = doc(db, "changeRequests", request.id);
-            await updateDoc(requestDocRef, {
+            const updatePayload: any = {
                 status: newStatus,
                 timeline: arrayUnion(newTimelineEvent)
-            });
+            };
+            
+            // Set the deadline when moving to 'Em Aprovação'
+            if (newStatus === 'Em Aprovação') {
+                const deadline = new Date();
+                deadline.setDate(deadline.getDate() + 7); // 7 days from now
+                updatePayload.deadline = deadline.toISOString();
+            }
 
-            const updatedRequest = { ...request, status: newStatus, timeline: [...request.timeline, newTimelineEvent] };
+            await updateDoc(requestDocRef, updatePayload);
+
+            const updatedRequest = { ...request, status: newStatus, timeline: [...request.timeline, newTimelineEvent], ...(updatePayload.deadline && { deadline: updatePayload.deadline }) };
             onUpdateRequest(updatedRequest);
 
             toast({
@@ -766,3 +775,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    

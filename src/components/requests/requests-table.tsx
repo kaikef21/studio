@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 import { useEffect, useState, useCallback } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Button } from "../ui/button";
 import {
   Pagination,
   PaginationContent,
@@ -24,6 +23,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { differenceInDays, isPast } from "date-fns";
 
 type RequestsTableProps = {
   requests: ChangeRequest[];
@@ -48,6 +48,28 @@ const getSubmittedDate = (date: ChangeRequest['submittedDate']) => {
     }
     return 'Data inválida';
 }
+
+const DeadlineCell = ({ request }: { request: ChangeRequest }) => {
+    if (request.status === 'Aprovado' || request.status === 'Rejeitado' || !request.deadline) {
+        return <TableCell>-</TableCell>;
+    }
+
+    const deadlineDate = new Date(request.deadline);
+    const remainingDays = differenceInDays(deadlineDate, new Date());
+    
+    if (isPast(deadlineDate)) {
+        return <TableCell className="text-red-500 font-medium">Vencido</TableCell>
+    }
+
+    const dayText = remainingDays <= 1 ? 'dia' : 'dias';
+
+    if (remainingDays <= 2) {
+         return <TableCell className="text-yellow-600 font-medium">{remainingDays} {dayText}</TableCell>
+    }
+
+    return <TableCell>{remainingDays} {dayText}</TableCell>
+}
+
 
 const RequestRow = ({ request, showIdColumn }: { request: ChangeRequest, showIdColumn: boolean }) => {
     const router = useRouter();
@@ -84,12 +106,8 @@ const RequestRow = ({ request, showIdColumn }: { request: ChangeRequest, showIdC
                     <span>{request.status}</span>
                 </Badge>
             </TableCell>
-            <TableCell>
-                <Badge variant={request.workflow === 'Viabilidade Industrial' ? 'outline' : 'default'}>
-                    {request.workflow}
-                </Badge>
-            </TableCell>
             <TableCell>{submittedBy}</TableCell>
+            <DeadlineCell request={request} />
             <TableCell className="text-right">{getSubmittedDate(request.submittedDate)}</TableCell>
         </TableRow>
     );
@@ -116,8 +134,8 @@ export function RequestsTable({ requests, showPagination = true, showIdColumn = 
               <TableHead>Título</TableHead>
               <TableHead>Unidade</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Workflow</TableHead>
               <TableHead>Enviado Por</TableHead>
+              <TableHead>Tempo Restante</TableHead>
               <TableHead className="text-right">Data</TableHead>
             </TableRow>
           </TableHeader>
@@ -162,3 +180,5 @@ export function RequestsTable({ requests, showPagination = true, showIdColumn = 
     </div>
   );
 }
+
+    

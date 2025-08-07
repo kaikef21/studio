@@ -8,10 +8,7 @@ import {
   Settings,
   PanelLeft,
   Search,
-  Bell,
   User,
-  Moon,
-  Sun,
   LogOut,
 } from "lucide-react";
 import { AppLogo } from "@/components/logo";
@@ -22,9 +19,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent
 } from "@/components/ui/dropdown-menu";
 import {
   Breadcrumb,
@@ -40,12 +34,12 @@ import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import React from "react";
-import { useTheme } from "next-themes";
 import { useUserContext } from "@/context/user-context";
 import { auth } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Skeleton } from "../ui/skeleton";
+import { ThemeToggle } from "./theme-toggle";
 
 
 const navItems = [
@@ -56,7 +50,6 @@ const navItems = [
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { setTheme, theme } = useTheme();
   const { currentUser, isLoading } = useUserContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
@@ -152,11 +145,7 @@ export function Header() {
         />
       </div>
 
-      <Button variant="outline" size="icon" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
-          <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-          <span className="sr-only">Alternar tema</span>
-      </Button>
+      <ThemeToggle />
 
       {isLoading ? (
         <Skeleton className="h-9 w-9 rounded-full" />
@@ -188,12 +177,6 @@ export function Header() {
                         <span>Meu Perfil</span>
                     </Link>
                 </DropdownMenuItem>
-                 <DropdownMenuItem asChild>
-                    <Link href="/dashboard/settings/areas">
-                        <Settings className="mr-2 h-4 w-4" />
-                        <span>Configurações</span>
-                    </Link>
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
@@ -205,3 +188,5 @@ export function Header() {
     </header>
   );
 }
+
+    

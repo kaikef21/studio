@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Input } from "@/components/ui/input"
@@ -134,6 +134,9 @@ export function RequestForm() {
             throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
         }
         const userData = userDoc.data() as User;
+
+        const deadline = new Date();
+        deadline.setDate(deadline.getDate() + 2); // 2 days deadline for admin review
     
         const newRequestData: Omit<ChangeRequest, "id"> = {
             title: values.title,
@@ -162,6 +165,7 @@ export function RequestForm() {
             impactedAreaIds: values.impactedAreaIds,
             type: values.type,
             unit: values.unit,
+            deadline: deadline.toISOString(),
         };
 
         const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
@@ -348,3 +352,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
