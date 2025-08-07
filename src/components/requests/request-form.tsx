@@ -32,7 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { db, storage } from "@/lib/firebase"
 import { collection, addDoc, getDocs, query, serverTimestamp, doc, getDoc } from "firebase/firestore"
-import { ref, getDownloadURL, uploadBytesResumable } from "firebase/storage"
+import { ref, getDownloadURL, uploadBytes } from "firebase/storage"
 import type { Area, User, ChangeRequest } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { DIRECTORATES } from "@/lib/types"
@@ -187,34 +187,20 @@ export function RequestForm() {
 
     try {
         let uploadedAttachments: { name: string; url: string }[] = [];
-        console.log("Attachments no onSubmit:", values.attachments);
+        const filesToUpload = values.attachments;
 
-        if (values.attachments && values.attachments.length > 0) {
-            console.log("🔄 Iniciando upload dos anexos:", values.attachments);
-            const uploadPromises = values.attachments.map(file => {
+        console.log("Attachments no onSubmit:", filesToUpload);
+
+        if (filesToUpload && filesToUpload.length > 0) {
+            console.log("🔄 Iniciando upload dos anexos:", filesToUpload);
+            
+            const uploadPromises = filesToUpload.map(async (file) => {
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
-                const uploadTask = uploadBytesResumable(storageRef, file);
-
-                return new Promise<{ name: string, url: string }>((resolve, reject) => {
-                    uploadTask.on('state_changed',
-                        (snapshot) => {}, // progress
-                        (error) => {
-                            console.error(`❌ Erro no upload de ${file.name}:`, error);
-                            reject(error);
-                        },
-                        async () => {
-                            try {
-                                const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                                console.log(`✅ Upload concluído para ${file.name}`);
-                                resolve({ name: file.name, url: downloadURL });
-                            } catch (error) {
-                                console.error(`❌ Erro ao obter URL de download para ${file.name}:`, error);
-                                reject(error);
-                            }
-                        }
-                    );
-                });
+                await uploadBytes(storageRef, file);
+                const downloadURL = await getDownloadURL(storageRef);
+                console.log(`✅ Upload concluído para ${file.name}`);
+                return { name: file.name, url: downloadURL };
             });
             
             uploadedAttachments = await Promise.all(uploadPromises);
@@ -550,5 +536,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
