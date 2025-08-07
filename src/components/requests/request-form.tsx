@@ -174,7 +174,6 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log("🚀 onSubmit chamado com:", values);
     setIsSubmitting(true);
   
     if (!currentUser) {
@@ -184,38 +183,30 @@ export function RequestForm() {
     }
 
     try {
-        const attachmentFiles = values.attachments;
-        let uploadedUrls: { name: string, url: string }[] = [];
+        let uploadedAttachments: { name: string, url: string }[] = [];
 
-        if (attachmentFiles && attachmentFiles.length > 0) {
-            console.log("⏳ Iniciando uploads...");
-            const uploadTasks = attachmentFiles.map(file => {
+        if (values.attachments && values.attachments.length > 0) {
+            const uploadPromises = values.attachments.map(file => {
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 const uploadTask = uploadBytesResumable(storageRef, file);
 
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        (snapshot) => {
-                          // Opcional: pode-se adicionar lógica de progresso aqui
-                          // const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                          // console.log('Upload is ' + progress + '% done');
-                        },
+                        null,
                         (error) => {
-                            console.error("❌ Erro no upload do arquivo:", file.name, error);
+                            console.error(`Falha no upload de ${file.name}:`, error);
                             reject(error);
                         },
                         async () => {
                             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                            console.log(`✅ Upload concluído para ${file.name}:`, downloadURL);
                             resolve({ name: file.name, url: downloadURL });
                         }
                     );
                 });
             });
             
-            uploadedUrls = await Promise.all(uploadTasks);
-            console.log("📂 Todas URLs obtidas:", uploadedUrls);
+            uploadedAttachments = await Promise.all(uploadPromises);
         }
 
         const userDocRef = doc(db, "users", currentUser.id);
@@ -236,7 +227,7 @@ export function RequestForm() {
             submittedById: currentUser.id,
             submittedDate: serverTimestamp(),
             status: "Aguardando Revisão Inicial",
-            attachments: uploadedUrls,
+            attachments: uploadedAttachments,
             timeline: [{
                 userId: currentUser.id,
                 user: { name: userData.name, avatarUrl: userData.avatarUrl },
@@ -255,26 +246,23 @@ export function RequestForm() {
             unit: values.unit,
         };
         
-        console.log("📝 Salvando documento no Firestore...");
         const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
-        console.log("✅ Documento salvo com sucesso! ID:", docRef.id);
 
         toast({
             title: "Solicitação Enviada",
             description: "Sua solicitação foi enviada para revisão.",
         });
     
-        router.push("/dashboard/requests");
+        router.push(`/dashboard/requests/${docRef.id}`);
 
     } catch (error) {
-        console.error("🚨 Erro no processo de envio:", error);
+        console.error("Erro no processo de envio da solicitação:", error);
         toast({
             variant: "destructive",
             title: "Erro ao Enviar",
-            description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
+            description: "Ocorreu um erro ao salvar sua solicitação. Por favor, tente novamente.",
         });
     } finally {
-        console.log("🔚 Finalizando onSubmit");
         setIsSubmitting(false);
     }
   }
@@ -535,5 +523,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    

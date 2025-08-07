@@ -236,7 +236,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const { currentUser } = useUserContext();
-
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editableRequestData, setEditableRequestData] = useState<EditableRequestData | null>(null);
@@ -249,7 +249,8 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     if (typeof request.submittedDate === 'string') {
         return new Date(request.submittedDate).toLocaleString('pt-BR');
     }
-    if ('toDate' in request.submittedDate && typeof request.submittedDate.toDate === 'function') {
+    // Handle Firestore Timestamp
+    if (request.submittedDate && 'toDate' in request.submittedDate && typeof request.submittedDate.toDate === 'function') {
          return request.submittedDate.toDate().toLocaleString('pt-BR');
     }
     return 'Data inválida';
@@ -479,11 +480,16 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     } finally {
         setIsLoading(false);
     }
-  }, [params.id, toast]);
+  }, [params.id, toast, notFound]);
 
   useEffect(() => {
+    // Redirect if ID seems malformed to avoid unnecessary Firestore reads
+    if (params.id.length > 25) { 
+        router.push("/dashboard/requests");
+        return;
+    }
     fetchRequestData();
-  }, [fetchRequestData]);
+  }, [fetchRequestData, params.id, router]);
 
   if (isLoading || !request || !submittedByUser || (isEditing && !editableRequestData)) {
     return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
