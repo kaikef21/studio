@@ -17,9 +17,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { db, storage } from "@/lib/firebase"
+import { db } from "@/lib/firebase"
 import { collection, addDoc, getDoc, doc, query, getDocs } from "firebase/firestore"
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
@@ -45,7 +44,6 @@ const formSchema = z.object({
   }),
   unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
   impactedAreaIds: z.array(z.string()),
-  attachments: z.array(z.instanceof(File)).optional(),
 })
 
 interface Unit {
@@ -103,7 +101,6 @@ export function RequestForm() {
       objective: "",
       unit: "",
       impactedAreaIds: [],
-      attachments: [],
     },
   })
   
@@ -132,20 +129,6 @@ export function RequestForm() {
     }
 
     try {
-        let uploadedAttachments: { name: string; url: string }[] = [];
-        const filesToUpload = values.attachments;
-        
-        if (filesToUpload && filesToUpload.length > 0) {
-            const uploadPromises = filesToUpload.map(async (file) => {
-                const uniqueName = `${Date.now()}_${file.name}`;
-                const storageRef = ref(storage, `attachments/${uniqueName}`);
-                await uploadBytes(storageRef, file);
-                const downloadURL = await getDownloadURL(storageRef);
-                return { name: file.name, url: downloadURL };
-            });
-            uploadedAttachments = await Promise.all(uploadPromises);
-        }
-    
         const userDocRef = doc(db, "users", currentUser.id);
         const userDoc = await getDoc(userDocRef);
         if (!userDoc.exists()) {
@@ -164,7 +147,7 @@ export function RequestForm() {
             submittedById: currentUser.id,
             submittedDate: new Date().toISOString(),
             status: "Aguardando Revisão Inicial",
-            attachments: uploadedAttachments,
+            attachments: [],
             timeline: [{
                 userId: currentUser.id,
                 user: { name: userData.name, avatarUrl: userData.avatarUrl },
@@ -359,27 +342,6 @@ export function RequestForm() {
             )}
         />
 
-        <Controller
-            control={form.control}
-            name="attachments"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>Anexos</FormLabel>
-                <FormControl>
-                    <Input
-                    type="file"
-                    multiple
-                    onChange={(e) => {
-                        const files = e.target.files ? Array.from(e.target.files) : [];
-                        field.onChange(files);
-                    }}
-                    />
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
-        />
-        
         <Button type="submit" size="lg" disabled={isSubmitting || !form.formState.isValid}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Enviar Solicitação

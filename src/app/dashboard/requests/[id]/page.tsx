@@ -480,7 +480,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     } finally {
         setIsLoading(false);
     }
-  }, [toast, notFound]);
+  }, [toast]);
 
   useEffect(() => {
     if (params.id) {
@@ -764,7 +764,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
         <Card>
           <CardHeader><CardTitle>Anexos</CardTitle></CardHeader>
           <CardContent>
-            {request.attachments.length > 0 ? (
+            {request.attachments && request.attachments.length > 0 ? (
                 <ul className="space-y-2">{request.attachments.map(att => (<li key={att.name}><a href={att.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline"><Paperclip className="h-4 w-4" />{att.name}</a></li>))}</ul>
             ) : (<p className="text-muted-foreground text-sm">Sem anexos.</p>)}
           </CardContent>
