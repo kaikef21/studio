@@ -51,6 +51,7 @@ const formSchema = z.object({
   }),
   unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
   impactedAreaIds: z.array(z.string()).min(1, "Selecione um fluxo de trabalho para definir as áreas impactadas."),
+  attachments: z.custom<File[]>().optional(),
 })
 
 interface Unit {
@@ -66,7 +67,6 @@ export function RequestForm() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [reviewerArea, setReviewerArea] = useState("")
   const [summary, setSummary] = useState("")
-  const [attachments, setAttachments] = useState<File[]>([])
   
   const [allAreas, setAllAreas] = useState<Area[]>([])
   const [units, setUnits] = useState<Unit[]>([])
@@ -111,8 +111,11 @@ export function RequestForm() {
       objective: "",
       unit: "",
       impactedAreaIds: [],
+      attachments: [],
     },
   })
+  
+  const attachments = form.watch("attachments") ?? []
 
   const selectedWorkflow = form.watch("workflow");
 
@@ -169,17 +172,6 @@ export function RequestForm() {
       setIsGenerating(false)
     }
   }
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-      const newFiles = Array.from(event.target.files)
-      setAttachments(prev => [...prev, ...newFiles]);
-    }
-  }
-
-  const removeAttachment = (fileName: string) => {
-    setAttachments(prev => prev.filter(file => file.name !== fileName));
-  }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
@@ -190,91 +182,98 @@ export function RequestForm() {
       return;
     }
 
-    try {
-      let uploadedAttachments: { name: string, url: string }[] = [];
+    console.log("🟡 Dados recebidos:", values);
+    const attachmentFiles = values.attachments;
+    console.log("📎 Arquivos recebidos:", attachmentFiles);
 
-      // 1. Upload files to Firebase Storage if any exist
-      if (attachments.length > 0) {
-        const uploadPromises = attachments.map(file => {
-          const uniqueName = `${Date.now()}_${file.name}`;
-          const storageRef = ref(storage, `attachments/${uniqueName}`);
-          const uploadTask = uploadBytesResumable(storageRef, file);
-          
-          return new Promise<{ name: string, url: string }>((resolve, reject) => {
-            uploadTask.on(
-              "state_changed",
-              null, // We can add a progress handler here if needed
-              (error) => reject(error),
-              async () => {
-                const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                resolve({ name: file.name, url: downloadURL });
-              }
-            );
-          });
-        });
+    let uploadedUrls: { name: string, url: string }[] = [];
+
+    try {
+        if (attachmentFiles && attachmentFiles.length > 0) {
+            const uploadTasks = attachmentFiles.map(file => {
+                console.log("⬆️ Iniciando upload para:", file.name);
+                const uniqueName = `${Date.now()}_${file.name}`;
+                const storageRef = ref(storage, `attachments/${uniqueName}`);
+                const uploadTask = uploadBytesResumable(storageRef, file);
+
+                return new Promise<{ name: string, url: string }>((resolve, reject) => {
+                    uploadTask.on('state_changed',
+                        null, // Progress observer
+                        (error) => {
+                            console.error("❌ Erro ao subir arquivo:", error);
+                            reject(error)
+                        },
+                        async () => {
+                            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                            console.log("✅ Upload concluído:", downloadURL);
+                            resolve({ name: file.name, url: downloadURL });
+                        }
+                    );
+                });
+            });
+
+            console.log("⏳ Aguardando todos os uploads...");
+            uploadedUrls = await Promise.all(uploadTasks);
+            console.log("📂 Todas URLs obtidas:", uploadedUrls);
+        }
+
+        const userDocRef = doc(db, "users", currentUser.id);
+        const userDoc = await getDoc(userDocRef);
+        if (!userDoc.exists()) {
+            throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
+        }
+        const userData = userDoc.data() as User;
+    
+        const newRequestData: Omit<ChangeRequest, "id"> = {
+            title: values.title,
+            justification: values.justification,
+            description: {
+                currentSituation: values.currentSituation,
+                proposedChange: values.proposedChange,
+                objective: values.objective,
+            },
+            submittedById: currentUser.id,
+            submittedDate: serverTimestamp(),
+            status: "Aguardando Revisão Inicial",
+            attachments: uploadedUrls,
+            timeline: [{
+                userId: currentUser.id,
+                user: { name: userData.name, avatarUrl: userData.avatarUrl },
+                action: "Criou a solicitação",
+                date: new Date().toISOString(),
+                comment: "Solicitação criada e enviada para revisão inicial.",
+            }],
+            approvals: {
+                viability: [],
+                committee: [],
+                directors: DIRECTORATES.map((name) => ({ directorateName: name, status: "Pendente" as const })),
+            },
+            workflow: values.workflow,
+            impactedAreaIds: values.impactedAreaIds,
+            type: values.type,
+            unit: values.unit,
+        };
         
-        uploadedAttachments = await Promise.all(uploadPromises);
-      }
-      
-      // 2. Get full user profile to embed in the timeline
-      const userDocRef = doc(db, "users", currentUser.id);
-      const userDoc = await getDoc(userDocRef);
-      if (!userDoc.exists()) {
-        throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
-      }
-      const userData = userDoc.data() as User;
-  
-      // 3. Prepare the new request object for Firestore
-      const newRequestData: Omit<ChangeRequest, "id"> = {
-        title: values.title,
-        justification: values.justification,
-        description: {
-          currentSituation: values.currentSituation,
-          proposedChange: values.proposedChange,
-          objective: values.objective,
-        },
-        submittedById: currentUser.id,
-        submittedDate: serverTimestamp(),
-        status: "Aguardando Revisão Inicial",
-        attachments: uploadedAttachments,
-        timeline: [
-          {
-            userId: currentUser.id,
-            user: { name: userData.name, avatarUrl: userData.avatarUrl },
-            action: "Criou a solicitação",
-            date: new Date().toISOString(),
-            comment: "Solicitação criada e enviada para revisão inicial.",
-          },
-        ],
-        approvals: {
-          viability: [],
-          committee: [],
-          directors: DIRECTORATES.map((name) => ({ directorateName: name, status: "Pendente" as const })),
-        },
-        workflow: values.workflow,
-        impactedAreaIds: values.impactedAreaIds,
-        type: values.type,
-        unit: values.unit,
-      };
-  
-      // 4. Add the document to Firestore
-      await addDoc(collection(db, "changeRequests"), newRequestData);
-  
-      toast({
-        title: "Solicitação Enviada",
-        description: "Sua solicitação foi enviada para revisão.",
-      });
-  
-      router.push("/dashboard/requests");
+        console.log("📝 Salvando documento no Firestore...");
+        await addDoc(collection(db, "changeRequests"), newRequestData);
+        console.log("✅ Documento salvo com sucesso!");
+
+        toast({
+            title: "Solicitação Enviada",
+            description: "Sua solicitação foi enviada para revisão.",
+        });
+    
+        router.push("/dashboard/requests");
+
     } catch (error) {
-      console.error("Erro ao enviar solicitação: ", error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao Enviar",
-        description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
-      });
+        console.error("🚨 Erro no processo de envio:", error);
+        toast({
+            variant: "destructive",
+            title: "Erro ao Enviar",
+            description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
+        });
     } finally {
-      setIsSubmitting(false);
+        setIsSubmitting(false);
     }
   }
   
@@ -434,37 +433,60 @@ export function RequestForm() {
             )}
         />
 
-        <FormItem>
-          <FormLabel>Anexos de Documentos</FormLabel>
-          <FormControl>
-            <div className="flex items-center justify-center w-full">
-                <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
-                        <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
-                        <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
+        <FormField
+            control={form.control}
+            name="attachments"
+            render={({ field: { onChange, onBlur, name, ref } }) => (
+            <FormItem>
+                <FormLabel>Anexos de Documentos</FormLabel>
+                <FormControl>
+                    <div className="flex items-center justify-center w-full">
+                        <label htmlFor="dropzone-file" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted hover:bg-muted/80">
+                            <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                <Upload className="w-8 h-8 mb-3 text-muted-foreground" />
+                                <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Clique para enviar</span> ou arraste e solte</p>
+                                <p className="text-xs text-muted-foreground">PDF, DOCX, XLSX, etc.</p>
+                            </div>
+                            <input 
+                                id="dropzone-file" 
+                                type="file" 
+                                className="hidden" 
+                                multiple
+                                onChange={(e) => {
+                                    const currentFiles = form.getValues("attachments") ?? [];
+                                    const newFiles = e.target.files ? Array.from(e.target.files) : [];
+                                    onChange([...currentFiles, ...newFiles]);
+                                }}
+                                ref={ref}
+                            />
+                        </label>
                     </div>
-                    <input id="dropzone-file" type="file" className="hidden" multiple onChange={handleFileChange} />
-                </label>
-            </div>
-          </FormControl>
-           {attachments.length > 0 && (
-            <div className="mt-4 space-y-2">
-              <p className="text-sm font-medium">Arquivos selecionados:</p>
-              <ul className="space-y-2">
-                {attachments.map(file => (
-                  <li key={file.name} className="flex items-center justify-between p-2 border rounded-lg bg-muted/50">
-                    <div className="flex items-center gap-2">
-                      <FileIcon className="h-5 w-5 text-muted-foreground" />
-                      <span className="text-sm">{file.name}</span>
-                    </div>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => removeAttachment(file.name)}><X className="h-4 w-4" /></Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </FormItem>
+                </FormControl>
+                {attachments.length > 0 && (
+                <div className="mt-4 space-y-2">
+                <p className="text-sm font-medium">Arquivos selecionados:</p>
+                <ul className="space-y-2">
+                    {attachments.map((file, index) => (
+                    <li key={`${file.name}-${index}`} className="flex items-center justify-between p-2 border rounded-lg bg-muted/50">
+                        <div className="flex items-center gap-2">
+                        <FileIcon className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-sm">{file.name}</span>
+                        </div>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => {
+                            const updatedAttachments = [...attachments];
+                            updatedAttachments.splice(index, 1);
+                            form.setValue("attachments", updatedAttachments);
+                        }}><X className="h-4 w-4" /></Button>
+                    </li>
+                    ))}
+                </ul>
+                </div>
+            )}
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+
 
         <Card className="bg-muted/50">
           <CardHeader>
@@ -511,3 +533,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
