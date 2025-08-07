@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { notFound, useRouter } from "next/navigation";
+import { notFound, useRouter, useParams } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -229,7 +229,7 @@ type EditableRequestData = {
     }
 }
 
-export default function RequestDetailPage({ params }: { params: { id: string } }) {
+export default function RequestDetailPage() {
   const [request, setRequest] = useState<ChangeRequest | null>(null);
   const [submittedByUser, setSubmittedByUser] = useState<User | null>(null);
   const [areas, setAreas] = useState<Area[]>([]);
@@ -237,6 +237,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   const { toast } = useToast();
   const { currentUser } = useUserContext();
   const router = useRouter();
+  const params = useParams();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editableRequestData, setEditableRequestData] = useState<EditableRequestData | null>(null);
@@ -483,8 +484,9 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   }, [toast]);
 
   useEffect(() => {
-    if (params.id) {
-        fetchRequestData(params.id);
+    const id = params.id as string;
+    if (id) {
+        fetchRequestData(id);
     }
   }, [params.id, fetchRequestData]);
 
