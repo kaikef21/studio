@@ -174,6 +174,7 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log("🚀 Entrou na onSubmit");
     setIsSubmitting(true);
   
     if (!currentUser) {
@@ -190,6 +191,7 @@ export function RequestForm() {
 
     try {
         if (attachmentFiles && attachmentFiles.length > 0) {
+            console.log("⏳ Iniciando uploads...");
             const uploadTasks = attachmentFiles.map(file => {
                 console.log("⬆️ Iniciando upload para:", file.name);
                 const uniqueName = `${Date.now()}_${file.name}`;
@@ -198,21 +200,20 @@ export function RequestForm() {
 
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        null, // Progress observer
+                        null,
                         (error) => {
-                            console.error("❌ Erro ao subir arquivo:", error);
+                            console.error("❌ Erro no upload do arquivo:", error);
                             reject(error)
                         },
                         async () => {
                             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                            console.log("✅ Upload concluído:", downloadURL);
+                            console.log(`✅ Upload concluído para ${file.name}:`, downloadURL);
                             resolve({ name: file.name, url: downloadURL });
                         }
                     );
                 });
             });
-
-            console.log("⏳ Aguardando todos os uploads...");
+            
             uploadedUrls = await Promise.all(uploadTasks);
             console.log("📂 Todas URLs obtidas:", uploadedUrls);
         }
@@ -255,8 +256,8 @@ export function RequestForm() {
         };
         
         console.log("📝 Salvando documento no Firestore...");
-        await addDoc(collection(db, "changeRequests"), newRequestData);
-        console.log("✅ Documento salvo com sucesso!");
+        const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
+        console.log("✅ Documento salvo com sucesso! ID:", docRef.id);
 
         toast({
             title: "Solicitação Enviada",
@@ -273,6 +274,7 @@ export function RequestForm() {
             description: "Ocorreu um erro ao salvar sua solicitação. Verifique os logs do console para mais detalhes.",
         });
     } finally {
+        console.log("🔚 Finalizando onSubmit");
         setIsSubmitting(false);
     }
   }
