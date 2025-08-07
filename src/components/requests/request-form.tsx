@@ -174,7 +174,7 @@ export function RequestForm() {
   }
   
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log("🚀 Entrou na onSubmit");
+    console.log("🚀 onSubmit chamado com:", values);
     setIsSubmitting(true);
   
     if (!currentUser) {
@@ -183,27 +183,27 @@ export function RequestForm() {
       return;
     }
 
-    console.log("🟡 Dados recebidos:", values);
-    const attachmentFiles = values.attachments;
-    console.log("📎 Arquivos recebidos:", attachmentFiles);
-
-    let uploadedUrls: { name: string, url: string }[] = [];
-
     try {
+        const attachmentFiles = values.attachments;
+        let uploadedUrls: { name: string, url: string }[] = [];
+
         if (attachmentFiles && attachmentFiles.length > 0) {
             console.log("⏳ Iniciando uploads...");
             const uploadTasks = attachmentFiles.map(file => {
-                console.log("⬆️ Iniciando upload para:", file.name);
                 const uniqueName = `${Date.now()}_${file.name}`;
                 const storageRef = ref(storage, `attachments/${uniqueName}`);
                 const uploadTask = uploadBytesResumable(storageRef, file);
 
                 return new Promise<{ name: string, url: string }>((resolve, reject) => {
                     uploadTask.on('state_changed',
-                        null,
+                        (snapshot) => {
+                          // Opcional: pode-se adicionar lógica de progresso aqui
+                          // const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                          // console.log('Upload is ' + progress + '% done');
+                        },
                         (error) => {
-                            console.error("❌ Erro no upload do arquivo:", error);
-                            reject(error)
+                            console.error("❌ Erro no upload do arquivo:", file.name, error);
+                            reject(error);
                         },
                         async () => {
                             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
@@ -535,3 +535,5 @@ export function RequestForm() {
     </Form>
   )
 }
+
+    
