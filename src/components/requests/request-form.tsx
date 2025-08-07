@@ -166,86 +166,45 @@ export function RequestForm() {
     }
   }
   
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsSubmitting(true);
-    if (!currentUser) {
-        toast({ variant: "destructive", title: "Erro de Autenticação", description: "Usuário não está logado." });
-        setIsSubmitting(false);
-        return;
+async function onSubmit(values: z.infer<typeof formSchema>) {
+  setIsSubmitting(true);
+  try {
+    console.log("Recebido no onSubmit:");
+    console.log("Attachments:", values.attachments);
+    console.log("instanceof File:", values.attachments?.map(f => f instanceof File));
+    console.log("Tipo real:", values.attachments?.map(f => Object.prototype.toString.call(f)));
+
+    // Faz upload apenas do primeiro arquivo (se houver)
+    if (values.attachments && values.attachments.length > 0) {
+      const file = values.attachments[0];
+
+      const storageRef = ref(storage, `debug/${Date.now()}_${file.name}`);
+      console.log("Iniciando upload do primeiro arquivo:", file.name);
+
+      await uploadBytes(storageRef, file);
+      const url = await getDownloadURL(storageRef);
+
+      console.log("Upload OK, URL:", url);
+    } else {
+      console.log("Sem arquivos para upload");
     }
 
-    try {
-        let uploadedAttachments: { name: string; url: string }[] = [];
-        const filesToUpload = values.attachments;
-        
-        if (filesToUpload && filesToUpload.length > 0) {
-            const uploadPromises = filesToUpload.map(async (file) => {
-                const storageRef = ref(storage, `attachments/${Date.now()}_${file.name}`);
-                await uploadBytes(storageRef, file);
-                const downloadURL = await getDownloadURL(storageRef);
-                return { name: file.name, url: downloadURL };
-            });
-            const results = await Promise.all(uploadPromises);
-            uploadedAttachments = results;
-        }
-    
-        const userDocRef = doc(db, "users", currentUser.id);
-        const userDoc = await getDoc(userDocRef);
-        if (!userDoc.exists()) {
-            throw new Error("Perfil do usuário não encontrado. Não é possível criar a solicitação.");
-        }
-        const userData = userDoc.data() as User;
-    
-        const newRequestData: Omit<ChangeRequest, "id"> = {
-            title: values.title,
-            justification: values.justification,
-            description: {
-                currentSituation: values.currentSituation,
-                proposedChange: values.proposedChange,
-                objective: values.objective,
-            },
-            submittedById: currentUser.id,
-            submittedDate: new Date().toISOString(),
-            status: "Aguardando Revisão Inicial",
-            attachments: uploadedAttachments,
-            timeline: [{
-                userId: currentUser.id,
-                user: { name: userData.name, avatarUrl: userData.avatarUrl },
-                action: "Criou a solicitação",
-                date: new Date().toISOString(),
-                comment: "Solicitação criada e enviada para revisão inicial.",
-            }],
-            approvals: {
-                viability: [],
-                committee: [],
-                directors: DIRECTORATES.map((name) => ({ directorateName: name, status: "Pendente" as const })),
-            },
-            workflow: values.workflow,
-            impactedAreaIds: values.impactedAreaIds,
-            type: values.type,
-            unit: values.unit,
-        };
+    toast({
+      title: "Teste de envio bem-sucedido",
+      description: "O upload isolado funcionou.",
+    });
 
-        const docRef = await addDoc(collection(db, "changeRequests"), newRequestData);
-        
-        toast({
-            title: "Solicitação Enviada",
-            description: "Sua solicitação foi enviada para revisão.",
-        });
-    
-        router.push(`/dashboard/requests/${docRef.id}`);
-
-    } catch (error) {
-        console.error("Erro no processo de envio:", error);
-        toast({
-            variant: "destructive",
-            title: "Erro ao Enviar",
-            description: "Ocorreu um erro ao salvar sua solicitação. Por favor, tente novamente.",
-        });
-    } finally {
-        setIsSubmitting(false);
-    }
+  } catch (err) {
+    console.error("Erro durante o upload isolado:", err);
+    toast({
+      variant: "destructive",
+      title: "Erro no upload isolado",
+      description: String(err),
+    });
+  } finally {
+    setIsSubmitting(false);
   }
+}
 
   if (isLoadingData) {
     return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
@@ -461,7 +420,7 @@ export function RequestForm() {
           </CardContent>
         </Card>
         
-        <Button type="submit" size="lg" disabled={isSubmitting || !form.formState.isValid}>
+        <Button type="submit" size="lg" disabled={isSubmitting}>
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Enviar Solicitação
         </Button>
