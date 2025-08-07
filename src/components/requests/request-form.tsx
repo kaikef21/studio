@@ -1,430 +1,98 @@
-
 "use client"
 
+import { useState, useEffect } from "react"
+import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, Controller } from "react-hook-form"
 import * as z from "zod"
-import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { useToast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
-import { summarizeChangeRequestForReviewer } from "@/ai/flows/summarize-change-request"
-import { useState, useEffect, useCallback } from "react"
-import { Loader2, Sparkles } from "lucide-react"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Button } from "@/components/ui/button"
 import { db, storage } from "@/lib/firebase"
-import { collection, addDoc, getDocs, query, doc, getDoc } from "firebase/firestore"
-import { ref, getDownloadURL, uploadBytes } from "firebase/storage"
-import type { Area, User, ChangeRequest } from "@/lib/types"
-import { useUserContext } from "@/context/user-context"
-import { DIRECTORATES } from "@/lib/types"
+import { collection, addDoc, serverTimestamp } from "firebase/firestore"
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage"
+import { Loader2 } from "lucide-react"
 
 const formSchema = z.object({
-  title: z.string().min(5, { message: "O título deve ter pelo menos 5 caracteres." }),
-  justification: z.string().min(10, { message: "A justificativa deve ter pelo menos 10 caracteres." }),
-  currentSituation: z.string().min(10, { message: "A situação atual deve ser descrita." }),
-  proposedChange: z.string().min(10, { message: "A mudança proposta deve ser descrita." }),
-  objective: z.string().min(10, { message: "O objetivo deve ser descrito." }),
-  workflow: z.enum(["Viabilidade Industrial", "Comitê de Mudanças"], {
-    required_error: "Você precisa selecionar um tipo de fluxo."
-  }),
-  type: z.enum(["Permanente", "Temporária"], {
-    required_error: "Você precisa selecionar o tipo de mudança."
-  }),
-  unit: z.string().min(1, { message: "Você deve selecionar uma unidade." }),
-  impactedAreaIds: z.array(z.string()),
-  attachments: z.array(z.instanceof(File)).optional(),
+  title: z.string().min(5, "Título obrigatório"),
+  description: z.string().min(10, "Descrição obrigatória"),
 })
 
-interface Unit {
-    id: string;
-    name: string;
-}
+type FormData = z.infer<typeof formSchema>
 
 export function RequestForm() {
-  const { toast } = useToast()
-  const router = useRouter()
-  const { currentUser } = useUserContext();
+  const [attachments, setAttachments] = useState<File[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [reviewerArea, setReviewerArea] = useState("")
-  const [summary, setSummary] = useState("")
-  
-  const [allAreas, setAllAreas] = useState<Area[]>([])
-  const [units, setUnits] = useState<Unit[]>([])
-  const [isLoadingData, setIsLoadingData] = useState(true)
-
-  const fetchData = useCallback(async () => {
-    setIsLoadingData(true);
-    try {
-        const areasQuery = query(collection(db, "areas"));
-        const unitsQuery = query(collection(db, "units"));
-
-        const [areasSnapshot, unitsSnapshot] = await Promise.all([
-            getDocs(areasQuery),
-            getDocs(unitsQuery),
-        ]);
-
-        const areasList = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
-        const unitsList = unitsSnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
-        
-        setAllAreas(areasList);
-        setUnits(unitsList);
-    } catch (error) {
-        console.error("Erro ao buscar áreas e unidades: ", error);
-        toast({ variant: "destructive", title: "Erro ao carregar dados", description: "Não foi possível buscar as áreas e unidades." });
-    } finally {
-        setIsLoadingData(false);
-    }
-  }, [toast]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-
-  const form = useForm<z.infer<typeof formSchema>>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormData>({
     resolver: zodResolver(formSchema),
     mode: "onChange",
-    defaultValues: {
-      title: "",
-      justification: "",
-      currentSituation: "",
-      proposedChange: "",
-      objective: "",
-      unit: "",
-      impactedAreaIds: [],
-      attachments: [],
-    },
   })
-  
-  const selectedWorkflow = form.watch("workflow");
 
-  useEffect(() => {
-    if (selectedWorkflow) {
-        let areasForWorkflow: Area[] = [];
-        areasForWorkflow.push(...allAreas.filter(area => area.type === 'Comitê de Mudanças'));
-        if (selectedWorkflow === 'Viabilidade Industrial') {
-             areasForWorkflow.push(...allAreas.filter(area => area.type === 'Viabilidade Industrial'));
-        }
-        const areaIds = [...new Set(areasForWorkflow.map(a => a.id))];
-        form.setValue("impactedAreaIds", areaIds);
-    } else {
-        form.setValue("impactedAreaIds", []);
-    }
-  }, [selectedWorkflow, allAreas, form]);
-
-
-  async function handleGenerateSummary() {
-    const { title, justification, currentSituation, proposedChange, objective } = form.getValues()
-    const description = `Situação Atual: ${currentSituation}\nMudança Proposta: ${proposedChange}\nObjetivo: ${objective}`;
-
-    if (!title || !description || !justification || !reviewerArea) {
-      toast({
-        variant: "destructive",
-        title: "Informação Faltando",
-        description: "Por favor, preencha todos os campos de descrição e selecione uma Área do Revisor para gerar um resumo.",
-      })
-      return
-    }
-
-    setIsGenerating(true)
-    setSummary("")
+  const onSubmit = async (values: FormData) => {
+    setIsSubmitting(true)
     try {
-      const result = await summarizeChangeRequestForReviewer({
-        changeRequestDetails: `Título: ${title}\nJustificativa: ${justification}\nDescrição: ${description}`,
-        reviewerArea: reviewerArea,
-      })
-      setSummary(result.summary)
-    } catch (error) {
-      console.error("Erro ao Gerar Resumo com IA:", error)
-      toast({
-        variant: "destructive",
-        title: "Erro ao Gerar Resumo",
-        description: "Não foi possível gerar o resumo. Por favor, tente novamente.",
-      })
+      console.log("Arquivos recebidos para upload:", attachments)
+      const uploaded: { name: string; url: string }[] = []
+
+      for (const file of attachments) {
+        const storageRef = ref(storage, `anexos/${Date.now()}-${file.name}`)
+        await uploadBytes(storageRef, file)
+        const url = await getDownloadURL(storageRef)
+        uploaded.push({ name: file.name, url })
+      }
+
+      console.log("URLs dos arquivos upados:", uploaded);
+
+      const docData = {
+        ...values,
+        attachments: uploaded,
+        createdAt: serverTimestamp(),
+      }
+
+      await addDoc(collection(db, "changeRequests"), docData)
+
+      alert("Solicitação enviada com sucesso!")
+    } catch (err) {
+      console.error("Erro ao enviar a solicitação:", err)
+      alert("Ocorreu um erro ao enviar a solicitação. Verifique o console.")
     } finally {
-      setIsGenerating(false)
+      setIsSubmitting(false)
     }
   }
-  
-async function onSubmit(values: z.infer<typeof formSchema>) {
-  setIsSubmitting(true);
-  try {
-    console.log("Recebido no onSubmit:");
-    console.log("Attachments:", values.attachments);
-    console.log("instanceof File:", values.attachments?.map(f => f instanceof File));
-    console.log("Tipo real:", values.attachments?.map(f => Object.prototype.toString.call(f)));
 
-    // Faz upload apenas do primeiro arquivo (se houver)
-    if (values.attachments && values.attachments.length > 0) {
-      const file = values.attachments[0];
-
-      const storageRef = ref(storage, `debug/${Date.now()}_${file.name}`);
-      console.log("Iniciando upload do primeiro arquivo:", file.name);
-
-      await uploadBytes(storageRef, file);
-      const url = await getDownloadURL(storageRef);
-
-      console.log("Upload OK, URL:", url);
-    } else {
-      console.log("Sem arquivos para upload");
-    }
-
-    toast({
-      title: "Teste de envio bem-sucedido",
-      description: "O upload isolado funcionou.",
-    });
-
-  } catch (err) {
-    console.error("Erro durante o upload isolado:", err);
-    toast({
-      variant: "destructive",
-      title: "Erro no upload isolado",
-      description: String(err),
-    });
-  } finally {
-    setIsSubmitting(false);
-  }
-}
-
-  if (isLoadingData) {
-    return <div className="flex justify-center items-center h-40"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
-  }
-  
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Título</FormLabel>
-                  <FormControl>
-                    <Input placeholder="ex: Atualizar Software da Linha de Produção" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="unit"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Unidade</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger><SelectValue placeholder="Selecione a unidade" /></SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {units.map((unit) => <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-        </div>
-        
-        <FormField
-          control={form.control}
-          name="justification"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Justificativa</FormLabel>
-              <FormControl>
-                <Textarea placeholder="Explique brevemente por que essa mudança é necessária." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="currentSituation"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Situação Atual</FormLabel>
-              <FormControl>
-                <Textarea rows={4} placeholder="Descreva o processo ou sistema como ele funciona hoje." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="proposedChange"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Mudança Proposta</FormLabel>
-              <FormControl>
-                <Textarea rows={4} placeholder="Descreva em detalhes a mudança que está sendo proposta." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-         <FormField
-          control={form.control}
-          name="objective"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Objetivo da Mudança</FormLabel>
-              <FormControl>
-                <Textarea rows={4} placeholder="Quais são os resultados e benefícios esperados com esta mudança?" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div>
+        <label>Título</label>
+        <Input {...register("title")} />
+        {errors.title && <p className="text-red-500">{errors.title.message}</p>}
+      </div>
 
-        <FormField
-            control={form.control}
-            name="workflow"
-            render={({ field }) => (
-            <FormItem className="space-y-3">
-                <FormLabel>Fluxo de Trabalho</FormLabel>
-                <FormDescription>Ao selecionar um fluxo, todas as áreas correspondentes serão notificadas automaticamente.</FormDescription>
-                <FormControl>
-                <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-row space-x-6">
-                    <FormItem className="flex items-center space-x-3 space-y-0">
-                    <FormControl><RadioGroupItem value="Viabilidade Industrial" /></FormControl>
-                    <FormLabel className="font-normal">Viabilidade Industrial</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-3 space-y-0">
-                    <FormControl><RadioGroupItem value="Comitê de Mudanças" /></FormControl>
-                    <FormLabel className="font-normal">Comitê de Mudanças</FormLabel>
-                    </FormItem>
-                </RadioGroup>
-                </FormControl>
-                <FormMessage />
-            </FormItem>
-            )}
-        />
+      <div>
+        <label>Descrição</label>
+        <Textarea {...register("description")} />
+        {errors.description && <p className="text-red-500">{errors.description.message}</p>}
+      </div>
 
-        <FormField
-            control={form.control}
-            name="type"
-            render={({ field }) => (
-                <FormItem className="space-y-3">
-                <FormLabel>Tipo de Mudança</FormLabel>
-                <FormDescription>Indique se a mudança é permanente ou tem um prazo.</FormDescription>
-                <FormControl>
-                    <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-row space-x-6">
-                    <FormItem className="flex items-center space-x-3 space-y-0">
-                        <FormControl><RadioGroupItem value="Permanente" /></FormControl>
-                        <FormLabel className="font-normal">Permanente</FormLabel>
-                    </FormItem>
-                    <FormItem className="flex items-center space-x-3 space-y-0">
-                        <FormControl><RadioGroupItem value="Temporária" /></FormControl>
-                        <FormLabel className="font-normal">Temporária</FormLabel>
-                    </FormItem>
-                    </RadioGroup>
-                </FormControl>
-                <FormMessage />
-                </FormItem>
-            )}
+      <div>
+        <label>Anexos</label>
+        <Input
+          type="file"
+          multiple
+          onChange={(e) => {
+            const files = e.target.files ? Array.from(e.target.files) : []
+            setAttachments(files)
+          }}
         />
-        
-        <FormField
-            control={form.control}
-            name="impactedAreaIds"
-            render={({ field }) => (
-                <FormItem>
-                    <FormControl>
-                        <input type="hidden" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-        />
+      </div>
 
-        <Controller
-          control={form.control}
-          name="attachments"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Anexos</FormLabel>
-              <FormControl>
-                <Input
-                  type="file"
-                  multiple
-                  onChange={(e) => {
-                    const files = e.target.files ? Array.from(e.target.files) : [];
-                    field.onChange(files);
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-
-        <Card className="bg-muted/50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl"><Sparkles className="text-primary" />Resumo com IA</CardTitle>
-            <FormDescription>Gere um resumo desta solicitação de mudança adaptado para a área de um revisor específico.</FormDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-2">
-                    <FormLabel>Área do Revisor</FormLabel>
-                    <Select onValueChange={setReviewerArea} value={reviewerArea}>
-                    <FormControl>
-                        <SelectTrigger><SelectValue placeholder="Selecione uma área para personalizar o resumo" /></SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                        {allAreas.map((area) => <SelectItem key={area.id} value={area.name}>{area.name}</SelectItem>)}
-                    </SelectContent>
-                    </Select>
-                </div>
-                <div className="md:self-end">
-                    <Button type="button" onClick={handleGenerateSummary} disabled={isGenerating} className="w-full">
-                        {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Gerar Resumo
-                    </Button>
-                </div>
-            </div>
-            
-            {isGenerating && <div className="text-center p-4">Gerando resumo...</div>}
-            
-            {summary && (
-              <FormItem>
-                <FormLabel>Resumo Gerado para {reviewerArea}</FormLabel>
-                <Textarea readOnly value={summary} rows={5} className="bg-background" />
-              </FormItem>
-            )}
-          </CardContent>
-        </Card>
-        
-        <Button type="submit" size="lg" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Enviar Solicitação
-        </Button>
-      </form>
-    </Form>
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {isSubmitting ? "Enviando..." : "Enviar Solicitação"}
+      </Button>
+    </form>
   )
 }
