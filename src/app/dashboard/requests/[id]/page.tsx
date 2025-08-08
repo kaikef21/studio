@@ -152,7 +152,15 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     
-    const canApprove = currentUser?.roles.includes('Diretor') && currentUser?.jobTitle === approval.directorateName;
+    let canApprove = false;
+    if (currentUser?.roles.includes('Diretor')) {
+        if (approval.directorateName === 'Diretoria de Vendas' || approval.directorateName === 'Diretoria de Vendas e Comércio Exterior') {
+            canApprove = currentUser?.jobTitle === 'Diretoria de Vendas' || currentUser?.jobTitle === 'Diretoria de Vendas e Comércio Exterior';
+        } else {
+            canApprove = currentUser?.jobTitle === approval.directorateName;
+        }
+    }
+
 
     const handleDecision = async (status: ApprovalStatus) => {
         if (status === 'Rejeitado' && !comment.trim()) {
@@ -512,41 +520,10 @@ export default function RequestDetailPage() {
     }
   }, [params.id, fetchRequestData]);
 
-  if (isLoading || !request || !submittedByUser || (isEditing && !editableRequestData)) {
-    return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
-  }
-
   const handleUpdateRequest = (updatedRequest: ChangeRequest) => {
       setRequest(updatedRequest);
   }
-
-  const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
   
-  const getApprovalsForAreaType = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
-    return impactedAreasDetails
-      .filter(area => area.type === type)
-      .map(area => {
-        const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
-        const existing = (request.approvals[approvalType] || []).find(app => app.areaId === area.id);
-        return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
-      });
-  }
-
-  const viabilityApprovals = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaType('Viabilidade Industrial') : [];
-  const committeeApprovals = getApprovalsForAreaType('Comitê de Mudanças');
-
-  const allViabilityApproved = viabilityApprovals.every(a => a.status === 'Aprovado');
-  const allCommitteeApproved = committeeApprovals.every(a => a.status === 'Aprovado');
-  
-  let allPreviousStepsApprovedForDirectors = false;
-  if (request.status === 'Em andamento') {
-      if (request.workflow === 'Viabilidade Industrial') {
-          allPreviousStepsApprovedForDirectors = viabilityApprovals.length > 0 ? (allViabilityApproved && allCommitteeApproved) : allCommitteeApproved;
-      } else {
-          allPreviousStepsApprovedForDirectors = allCommitteeApproved;
-      }
-  }
-
   const handleDownloadReport = () => {
     if (!request || !submittedByUser) return;
 
@@ -597,6 +574,10 @@ export default function RequestDetailPage() {
     addDescriptionSection("Mudança Proposta", request.description.proposedChange);
     addDescriptionSection("Objetivo da Mudança", request.description.objective);
 
+    const viabilityApprovalsForReport = getApprovalsForAreaType('Viabilidade Industrial');
+    const committeeApprovalsForReport = getApprovalsForAreaType('Comitê de Mudanças');
+
+
     // Approvals
     const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
         if(approvals.length === 0) return;
@@ -638,8 +619,8 @@ export default function RequestDetailPage() {
         yPos = (doc as any).lastAutoTable.finalY + 10;
     };
 
-    if(viabilityApprovals.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovals);
-    if(committeeApprovals.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovals);
+    if(viabilityApprovalsForReport.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovalsForReport);
+    if(committeeApprovalsForReport.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovalsForReport);
     if(request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
     
     // Save the PDF
@@ -647,6 +628,36 @@ export default function RequestDetailPage() {
     doc.save(`relatorio_sc_${sanitizedTitle}.pdf`);
   };
 
+  if (isLoading || !request || !submittedByUser || (isEditing && !editableRequestData)) {
+    return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
+  }
+  
+  const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
+  
+  const getApprovalsForAreaType = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
+    return impactedAreasDetails
+      .filter(area => area.type === type)
+      .map(area => {
+        const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
+        const existing = (request.approvals[approvalType] || []).find(app => app.areaId === area.id);
+        return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
+      });
+  }
+
+  const viabilityApprovals = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaType('Viabilidade Industrial') : [];
+  const committeeApprovals = getApprovalsForAreaType('Comitê de Mudanças');
+
+  const allViabilityApproved = viabilityApprovals.every(a => a.status === 'Aprovado');
+  const allCommitteeApproved = committeeApprovals.every(a => a.status === 'Aprovado');
+  
+  let allPreviousStepsApprovedForDirectors = false;
+  if (request.status === 'Em andamento') {
+      if (request.workflow === 'Viabilidade Industrial') {
+          allPreviousStepsApprovedForDirectors = viabilityApprovals.length > 0 ? (allViabilityApproved && allCommitteeApproved) : allCommitteeApproved;
+      } else {
+          allPreviousStepsApprovedForDirectors = allCommitteeApproved;
+      }
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
