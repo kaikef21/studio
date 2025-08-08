@@ -11,6 +11,7 @@ import {
   User,
   LogOut,
   BarChart,
+  Bell,
 } from "lucide-react";
 import { AppLogo } from "@/components/logo";
 import {
@@ -42,6 +43,7 @@ import { useRouter } from "next/navigation";
 import { Skeleton } from "../ui/skeleton";
 import { ThemeToggle } from "./theme-toggle";
 import { useSearchContext } from "@/context/search-context";
+import { Notifications } from "./notifications";
 
 
 const navItems = [
@@ -156,6 +158,7 @@ export function Header() {
          )}
       </div>
 
+      <Notifications />
       <ThemeToggle />
 
       {isLoading ? (
