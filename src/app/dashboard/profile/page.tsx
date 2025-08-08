@@ -10,20 +10,24 @@ import { Button } from "@/components/ui/button";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Upload } from "lucide-react";
+import { Loader2, Upload, Check, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, updateProfile } from "firebase/auth";
 import { auth, db, storage } from "@/lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { useState } from "react";
+import React, { useState } from "react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import ReactCrop, { type Crop, centerCrop, makeAspectCrop } from 'react-image-crop'
+import 'react-image-crop/dist/ReactCrop.css'
+
 
 const profileSchema = z.object({
   name: z.string().min(3, { message: "O nome deve ter no mínimo 3 caracteres." }),
-  avatar: z.instanceof(File).optional(),
+  avatar: z.instanceof(Blob).optional(),
 });
 
 const passwordSchema = z.object({
@@ -35,6 +39,51 @@ const passwordSchema = z.object({
   path: ["confirmPassword"],
 });
 
+function getCroppedImg(image: HTMLImageElement, crop: Crop): Promise<Blob> {
+    const canvas = document.createElement("canvas");
+    const scaleX = image.naturalWidth / image.width;
+    const scaleY = image.naturalHeight / image.height;
+    canvas.width = crop.width;
+    canvas.height = crop.height;
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+        return Promise.reject(new Error('Failed to get 2D context'));
+    }
+
+    const pixelRatio = window.devicePixelRatio;
+    canvas.width = crop.width * pixelRatio;
+    canvas.height = crop.height * pixelRatio;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.imageSmoothingQuality = "high";
+
+    ctx.drawImage(
+        image,
+        crop.x * scaleX,
+        crop.y * scaleY,
+        crop.width * scaleX,
+        crop.height * scaleY,
+        0,
+        0,
+        crop.width,
+        crop.height
+    );
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(
+            (blob) => {
+                if (!blob) {
+                    reject(new Error('Canvas is empty'));
+                    return;
+                }
+                resolve(blob);
+            },
+            "image/png",
+            1
+        );
+    });
+}
+
 
 export default function ProfilePage() {
   const { currentUser, setCurrentUser } = useUserContext();
@@ -42,6 +91,13 @@ export default function ProfilePage() {
   const [isSubmittingProfile, setIsSubmittingProfile] = useState(false);
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  const [imgSrc, setImgSrc] = useState('')
+  const [crop, setCrop] = useState<Crop>()
+  const [completedCrop, setCompletedCrop] = useState<Crop>()
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
+
 
   const profileForm = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -75,8 +131,8 @@ export default function ProfilePage() {
 
         // Upload new avatar if provided
         if (values.avatar) {
-            const avatarRef = ref(storage, `avatars/${user.uid}/${values.avatar.name}`);
-            await uploadBytes(avatarRef, values.avatar);
+            const avatarRef = ref(storage, `avatars/${user.uid}/avatar.png`);
+            await uploadBytes(avatarRef, values.avatar, { contentType: 'image/png' });
             newAvatarUrl = await getDownloadURL(avatarRef);
         }
 
@@ -99,6 +155,7 @@ export default function ProfilePage() {
 
         toast({ title: "Sucesso!", description: "Seu perfil foi atualizado." });
         setAvatarPreview(null);
+        profileForm.setValue('avatar', undefined);
         profileForm.reset({ name: values.name, avatar: undefined });
 
     } catch (error) {
@@ -145,6 +202,45 @@ export default function ProfilePage() {
       setIsSubmittingPassword(false);
     }
   };
+  
+    const onSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files.length > 0) {
+            setCrop(undefined) // Makes crop preview update between images.
+            const reader = new FileReader()
+            reader.addEventListener('load', () => setImgSrc(reader.result?.toString() || ''))
+            reader.readAsDataURL(e.target.files[0])
+            setIsCropModalOpen(true);
+        }
+    }
+
+    const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+        imgRef.current = e.currentTarget;
+        const { width, height } = e.currentTarget
+        const crop = centerCrop(
+            makeAspectCrop(
+                {
+                    unit: '%',
+                    width: 90,
+                },
+                1,
+                width,
+                height,
+            ),
+            width,
+            height,
+        )
+        setCrop(crop)
+    }
+
+    const handleCropConfirm = async () => {
+        if (completedCrop?.width && completedCrop?.height && imgRef.current) {
+            const croppedBlob = await getCroppedImg(imgRef.current, completedCrop);
+            setAvatarPreview(URL.createObjectURL(croppedBlob));
+            profileForm.setValue('avatar', croppedBlob);
+            setIsCropModalOpen(false);
+        }
+    }
+
 
   if (!currentUser) {
     return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -171,33 +267,20 @@ export default function ProfilePage() {
                             <AvatarImage src={avatarPreview || currentUser.avatarUrl} alt="Avatar do usuário"/>
                             <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <Controller
-                            control={profileForm.control}
-                            name="avatar"
-                            render={({ field: { onChange, value, ...rest } }) => (
-                                <>
-                                    <Button asChild variant="outline" size="sm">
-                                        <Label htmlFor="avatar-upload" className="cursor-pointer">
-                                            <Upload className="mr-2 h-4 w-4" /> Trocar Foto
-                                        </Label>
-                                    </Button>
-                                    <Input
-                                        id="avatar-upload"
-                                        type="file"
-                                        className="hidden"
-                                        accept="image/png, image/jpeg, image/gif"
-                                        onChange={(e) => {
-                                            const file = e.target.files?.[0];
-                                            if (file) {
-                                                onChange(file);
-                                                setAvatarPreview(URL.createObjectURL(file));
-                                            }
-                                        }}
-                                        {...rest}
-                                    />
-                                </>
-                            )}
+                        
+                        <Button asChild variant="outline" size="sm">
+                            <Label htmlFor="avatar-upload" className="cursor-pointer">
+                                <Upload className="mr-2 h-4 w-4" /> Trocar Foto
+                            </Label>
+                        </Button>
+                        <Input
+                            id="avatar-upload"
+                            type="file"
+                            className="hidden"
+                            accept="image/png, image/jpeg, image/gif"
+                            onChange={onSelectFile}
                         />
+
                     </div>
 
                     <FormField
@@ -284,8 +367,36 @@ export default function ProfilePage() {
           </Card>
         </div>
       </div>
+       <Dialog open={isCropModalOpen} onOpenChange={setIsCropModalOpen}>
+            <DialogContent className="max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Ajustar Imagem</DialogTitle>
+                </DialogHeader>
+                <div className="my-4">
+                    {imgSrc && (
+                        <ReactCrop
+                            crop={crop}
+                            onChange={c => setCrop(c)}
+                            onComplete={(c) => setCompletedCrop(c)}
+                            aspect={1}
+                            circularCrop
+                        >
+                            <img ref={imgRef} alt="Crop me" src={imgSrc} onLoad={onImageLoad} style={{ maxHeight: '70vh' }}/>
+                        </ReactCrop>
+                    )}
+                </div>
+                <DialogFooter>
+                     <Button variant="outline" onClick={() => setIsCropModalOpen(false)}>
+                        <X className="mr-2 h-4 w-4" />
+                        Cancelar
+                    </Button>
+                    <Button onClick={handleCropConfirm}>
+                        <Check className="mr-2 h-4 w-4" />
+                        Confirmar
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }
-
-    
