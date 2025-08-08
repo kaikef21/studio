@@ -24,19 +24,20 @@ const navItems = [
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
     { href: "/dashboard/reports", icon: BarChart, label: "Relatórios" },
     { href: "/dashboard/profile", icon: User, label: "Meu Perfil" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ]
 
 export function Sidebar() {
     const pathname = usePathname();
 
     const isActive = (href: string) => {
-        if (href.includes("/settings")) {
+        if (href.startsWith("/dashboard/settings")) {
             return pathname.startsWith("/dashboard/settings");
         }
-         if (href.includes("/profile")) {
+        if (href.startsWith("/dashboard/profile")) {
             return pathname.startsWith("/dashboard/profile");
         }
-        if (href.includes("/reports")) {
+        if (href.startsWith("/dashboard/reports")) {
             return pathname.startsWith("/dashboard/reports");
         }
         if (href === "/dashboard") return pathname === href;
@@ -74,25 +75,6 @@ export function Sidebar() {
                             <TooltipContent side="right">{item.label}</TooltipContent>
                         </Tooltip>
                     ))}
-                </nav>
-                 <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                        <Link
-                            href="/dashboard/settings/areas"
-                            className={cn(
-                                "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                isActive("/dashboard/settings")
-                                ? "bg-accent text-accent-foreground"
-                                : "text-muted-foreground hover:text-foreground"
-                            )}
-                        >
-                            <Settings className="h-5 w-5" />
-                            <span className="sr-only">Configurações</span>
-                        </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">Configurações</TooltipContent>
-                    </Tooltip>
                 </nav>
             </TooltipProvider>
         </aside>
