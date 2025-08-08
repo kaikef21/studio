@@ -36,6 +36,8 @@ export function AreaApprovalCard({ approval, onApprove, onReject }: AreaApproval
     const { toast } = useToast();
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    
+    const canApprove = currentUser?.areaId === approval.areaId;
 
     const handleApproval = async () => {
         if (!comment.trim()) {
@@ -103,19 +105,22 @@ export function AreaApprovalCard({ approval, onApprove, onReject }: AreaApproval
                             placeholder="Descreva os impactos, formas de mitigação e prazos para a sua área." 
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || !canApprove}
                         />
                     </div>
                     <div className="flex gap-4">
-                        <Button variant="destructive" className="w-full" onClick={handleRejection} disabled={isSubmitting}>
+                        <Button variant="destructive" className="w-full" onClick={handleRejection} disabled={isSubmitting || !canApprove}>
                             {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} 
                             Rejeitar
                         </Button>
-                        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={handleApproval} disabled={isSubmitting}>
+                        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={handleApproval} disabled={isSubmitting || !canApprove}>
                             {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} 
                             Aprovar
                         </Button>
                     </div>
+                     {!canApprove && (
+                        <p className="text-xs text-center text-muted-foreground pt-2">Você não tem permissão para avaliar esta área.</p>
+                    )}
                 </div>
             </CardContent>
         </Card>
