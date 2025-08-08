@@ -7,6 +7,7 @@ import {
   Home,
   FileText,
   Settings,
+  User,
 } from "lucide-react"
 import { AppLogo } from "@/components/logo";
 import {
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils"
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
+    { href: "/dashboard/profile", icon: User, label: "Meu Perfil" },
     { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ]
 
@@ -28,7 +30,10 @@ export function Sidebar() {
 
     const isActive = (href: string) => {
         if (href.includes("/settings")) {
-            return pathname.startsWith(href) || pathname.startsWith("/dashboard/settings");
+            return pathname.startsWith("/dashboard/settings");
+        }
+         if (href.includes("/profile")) {
+            return pathname.startsWith("/dashboard/profile");
         }
         if (href === "/dashboard") return pathname === href;
         return pathname.startsWith(href);

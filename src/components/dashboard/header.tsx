@@ -46,6 +46,7 @@ import { useSearchContext } from "@/context/search-context";
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
+    { href: "/dashboard/profile", icon: User, label: "Meu Perfil" },
 ];
 
 const settingsNavItem = { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" };
@@ -181,13 +182,6 @@ export function Header() {
             <DropdownMenuContent align="end" sideOffset={8}>
                 <DropdownMenuLabel>{currentUser?.name || 'Minha Conta'}</DropdownMenuLabel>
                 <p className="text-xs text-muted-foreground px-2 mb-2">{currentUser?.email}</p>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                    <Link href="/dashboard/profile">
-                        <User className="mr-2 h-4 w-4" />
-                        <span>Meu Perfil</span>
-                    </Link>
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
