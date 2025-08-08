@@ -37,9 +37,6 @@ export function AreaApprovalCard({ approval, onApprove, onReject }: AreaApproval
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // The form is shown if the approval is pending AND the current user belongs to the area being approved.
-    const canApprove = approval.status === 'Pendente' && currentUser?.areaId === approval.areaId;
-
     const handleApproval = async () => {
         if (!comment.trim()) {
             toast({ variant: "destructive", title: "Comentário obrigatório", description: "Você deve fornecer uma análise de impacto para aprovar." });
@@ -60,8 +57,7 @@ export function AreaApprovalCard({ approval, onApprove, onReject }: AreaApproval
         setIsSubmitting(false);
     }
 
-    // Render a view-only card if status is not pending, or if the user cannot approve.
-    if (!canApprove) {
+    if (approval.status !== 'Pendente') {
         return (
             <div className="p-4 border rounded-lg flex items-start gap-4">
                 <div className="mt-1">
@@ -92,7 +88,6 @@ export function AreaApprovalCard({ approval, onApprove, onReject }: AreaApproval
         )
     }
 
-    // Render the approval form card if the user can approve.
     return (
         <Card className="bg-muted/30">
             <CardHeader>

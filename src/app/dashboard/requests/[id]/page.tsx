@@ -74,10 +74,6 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
     const [comments, setComments] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    if (request.status !== 'Aguardando Revisão Inicial' || !currentUser?.roles.includes('SGI/Admin')) {
-        return null;
-    }
-
     const handleInitialReview = async (newStatus: 'Em Aprovação' | 'Rejeitado') => {
         if (!currentUser) return;
         setIsSubmitting(true);
@@ -152,10 +148,6 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     
-    // Simplified logic: any user with 'Diretor' role can approve any directorate for now.
-    // This could be expanded later to link users to specific directorates.
-    const canDirectorApprove = currentUser?.roles.includes('Diretor');
-
     const handleDecision = async (status: ApprovalStatus) => {
         if (status === 'Rejeitado' && !comment.trim()) {
             toast({ variant: "destructive", title: "Comentário obrigatório", description: "A justificativa é obrigatória para rejeitar."});
@@ -193,33 +185,27 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
                             Aguardando a aprovação de todas as etapas anteriores.
                         </div>
                     ) : (
-                        canDirectorApprove ? (
-                            <div className="space-y-4">
-                                <Label htmlFor={`director-comments-${approval.directorateName}`} className="text-sm">Comentários (Obrigatório para rejeição)</Label>
-                                <Textarea 
-                                  id={`director-comments-${approval.directorateName}`} 
-                                  placeholder="Adicione os comentários..." 
-                                  value={comment}
-                                  onChange={(e) => setComment(e.target.value)}
-                                  disabled={isSubmitting}
-                                  rows={3}
-                                />
-                                <div className="flex gap-4">
-                                    <Button variant="destructive" className="w-full" onClick={() => handleDecision('Rejeitado')} disabled={isSubmitting}>
-                                        {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} 
-                                        Rejeitar
-                                    </Button>
-                                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleDecision('Aprovado')} disabled={isSubmitting}>
-                                        {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} 
-                                        Aprovar
-                                    </Button>
-                                </div>
+                        <div className="space-y-4">
+                            <Label htmlFor={`director-comments-${approval.directorateName}`} className="text-sm">Comentários (Obrigatório para rejeição)</Label>
+                            <Textarea 
+                                id={`director-comments-${approval.directorateName}`} 
+                                placeholder="Adicione os comentários..." 
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                disabled={isSubmitting}
+                                rows={3}
+                            />
+                            <div className="flex gap-4">
+                                <Button variant="destructive" className="w-full" onClick={() => handleDecision('Rejeitado')} disabled={isSubmitting}>
+                                    {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} 
+                                    Rejeitar
+                                </Button>
+                                <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleDecision('Aprovado')} disabled={isSubmitting}>
+                                    {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} 
+                                    Aprovar
+                                </Button>
                             </div>
-                        ) : (
-                             <div className="text-center text-muted-foreground p-4 bg-muted rounded-lg text-sm">
-                                Aguardando a aprovação da diretoria.
-                            </div>
-                        )
+                        </div>
                     )}
                 </CardContent>
             )}
@@ -250,9 +236,6 @@ export default function RequestDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editableRequestData, setEditableRequestData] = useState<EditableRequestData | null>(null);
-
-  const isAdmin = currentUser?.roles.includes('SGI/Admin');
-  const canEdit = isAdmin && request?.status === 'Aguardando Revisão Inicial';
 
   const getSubmittedDate = () => {
     if (!request?.submittedDate) return 'N/A';
@@ -651,7 +634,7 @@ export default function RequestDetailPage() {
                     <span className={cn("h-3 w-3 rounded-full", statusColorMap[request.status])}></span>
                     {request.status}
                 </Badge>
-                {canEdit && !isEditing && (
+                {!isEditing && (
                     <Button variant="outline" size="sm" onClick={handleEditToggle}>
                         <Pencil className="mr-2 h-4 w-4" /> Editar Solicitação
                     </Button>
@@ -703,40 +686,38 @@ export default function RequestDetailPage() {
         
         <AdminInitialReviewCard request={request} onUpdateRequest={handleUpdateRequest} />
 
-        {request.status !== 'Aguardando Revisão Inicial' && (
-          <div className="space-y-6">
-            <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} onUpdate={handleAreaApprovalUpdate} />
-            
-            {(request.workflow === 'Viabilidade Industrial' && viabilityApprovals.length > 0 && !allViabilityApproved) ? (
-                <Card>
-                    <CardHeader><CardTitle>Aprovações do Comitê de Mudanças</CardTitle></CardHeader>
-                    <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
-                        Aguardando a aprovação da etapa de Viabilidade Industrial.
-                    </CardContent>
-                </Card>
-            ) : (
-                <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} onUpdate={handleAreaApprovalUpdate} />
-            )}
-            
-            <Card>
-                <CardHeader>
-                    <CardTitle>Validação das Diretorias</CardTitle>
-                    <CardDescription>Aprovação final de todas as diretorias para a implementação da mudança.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {(request.approvals.directors || []).map(approval => (
-                        <DirectorApprovalCard 
-                            key={approval.directorateName} 
-                            approval={approval} 
-                            onUpdate={handleDirectorApprovalUpdate}
-                            allPreviousStepsApproved={allPreviousStepsApprovedForDirectors} 
-                        />
-                    ))}
-                </CardContent>
-            </Card>
+        <div className="space-y-6">
+          <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} onUpdate={handleAreaApprovalUpdate} />
+          
+          {(request.workflow === 'Viabilidade Industrial' && viabilityApprovals.length > 0 && !allViabilityApproved) ? (
+              <Card>
+                  <CardHeader><CardTitle>Aprovações do Comitê de Mudanças</CardTitle></CardHeader>
+                  <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
+                      Aguardando a aprovação da etapa de Viabilidade Industrial.
+                  </CardContent>
+              </Card>
+          ) : (
+              <ApprovalStage title="Aprovações do Comitê de Mudanças" approvals={committeeApprovals} onUpdate={handleAreaApprovalUpdate} />
+          )}
+          
+          <Card>
+              <CardHeader>
+                  <CardTitle>Validação das Diretorias</CardTitle>
+                  <CardDescription>Aprovação final de todas as diretorias para a implementação da mudança.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(request.approvals.directors || []).map(approval => (
+                      <DirectorApprovalCard 
+                          key={approval.directorateName} 
+                          approval={approval} 
+                          onUpdate={handleDirectorApprovalUpdate}
+                          allPreviousStepsApproved={allPreviousStepsApprovedForDirectors} 
+                      />
+                  ))}
+              </CardContent>
+          </Card>
 
-          </div>
-        )}
+        </div>
 
         <RequestTimeline timeline={request.timeline} />
       </div>
@@ -775,5 +756,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
