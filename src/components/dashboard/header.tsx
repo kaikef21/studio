@@ -45,6 +45,7 @@ import { ThemeToggle } from "./theme-toggle";
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ];
 
 export function Header() {
@@ -102,10 +103,6 @@ export function Header() {
                     {item.label}
                 </Link>
             ))}
-            <Link href="/dashboard/settings/areas" className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-                <Settings className="h-5 w-5" />
-                Configurações
-            </Link>
           </nav>
         </SheetContent>
       </Sheet>

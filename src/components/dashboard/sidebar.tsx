@@ -20,14 +20,18 @@ import { cn } from "@/lib/utils"
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ]
 
 export function Sidebar() {
     const pathname = usePathname();
 
     const isActive = (href: string) => {
+        if (href.includes("/settings")) {
+            return pathname.startsWith(href) || pathname.startsWith("/dashboard/settings");
+        }
         if (href === "/dashboard") return pathname === href;
-        return pathname.startsWith(href) && !pathname.startsWith('/dashboard/settings');
+        return pathname.startsWith(href);
     }
   
     return (
@@ -36,7 +40,7 @@ export function Sidebar() {
                 <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
                     <Link
                         href="/dashboard"
-                        className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
+                        className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base mb-4"
                     >
                         <AppLogo className="h-5 w-5 transition-all group-hover:scale-110" />
                         <span className="sr-only">Controle de Mudanças</span>
@@ -62,28 +66,7 @@ export function Sidebar() {
                         </Tooltip>
                     ))}
                 </nav>
-                 <nav className="mt-auto flex flex-col items-center gap-4 px-2 sm:py-5">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Link
-                                href="/dashboard/settings/areas"
-                                className={cn(
-                                    "flex h-9 w-9 items-center justify-center rounded-lg transition-colors md:h-8 md:w-8",
-                                    pathname.startsWith("/dashboard/settings")
-                                    ? "bg-accent text-accent-foreground"
-                                    : "text-muted-foreground hover:text-foreground"
-                                )}
-                            >
-                                <Settings className="h-5 w-5" />
-                                <span className="sr-only">Configurações</span>
-                            </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="right">Configurações</TooltipContent>
-                    </Tooltip>
-                </nav>
             </TooltipProvider>
         </aside>
     )
 }
-
-    
