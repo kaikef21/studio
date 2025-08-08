@@ -34,12 +34,11 @@ export function Sidebar() {
         if (href.startsWith("/dashboard/settings")) {
             return pathname.startsWith("/dashboard/settings");
         }
-        if (href.startsWith("/dashboard/profile")) {
-            return pathname.startsWith("/dashboard/profile");
+        if (href.startsWith("/dashboard/requests")) {
+             // Exact match for /dashboard/requests, but not for its sub-pages like /new or /[id]
+            return pathname === href || pathname.startsWith(href + "/page");
         }
-        if (href.startsWith("/dashboard/reports")) {
-            return pathname.startsWith("/dashboard/reports");
-        }
+        // For other main routes, we want an exact match or match if it's the only route
         if (href === "/dashboard") return pathname === href;
         return pathname.startsWith(href);
     }
@@ -57,7 +56,7 @@ export function Sidebar() {
                     </Link>
 
                     {navItems.map((item) => (
-                        <Tooltip key={item.href}>
+                        <Tooltip key={item.label}>
                             <TooltipTrigger asChild>
                                 <Link
                                     href={item.href}
