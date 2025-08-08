@@ -790,7 +790,7 @@ export default function RequestDetailPage() {
             </div>
             <Separator />
             <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span><span>{getSubmittedDate()}</span></div>
-            {request.deadline && <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span><span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span></div></div>}
+            {request.deadline && <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span><span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span></div>}
           </CardContent>
            {(request.status === 'Aprovado' || request.status === 'Rejeitado') && (
             <CardFooter>
@@ -810,3 +810,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    
