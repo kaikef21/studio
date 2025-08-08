@@ -7,10 +7,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Upload, Check, X, User, Phone, Briefcase, Building, Library, Calendar, Shield, Activity, LogIn } from "lucide-react";
+import { Loader2, Upload, Check, X, User, Phone, Briefcase, Building, Library, Calendar, Shield, LogIn } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, updateProfile } from "firebase/auth";
 import { auth, db, storage } from "@/lib/firebase";
@@ -34,6 +34,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 const profileSchema = z.object({
@@ -99,7 +100,7 @@ function getCroppedImg(image: HTMLImageElement, crop: Crop): Promise<Blob> {
 
 
 const InfoRow = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: React.ReactNode }) => (
-    <div className="flex items-center justify-between text-sm">
+    <div className="flex items-center justify-between py-2 text-sm">
         <div className="flex items-center gap-3 text-muted-foreground">
             <Icon className="h-4 w-4" />
             <span>{label}</span>
@@ -290,143 +291,147 @@ export default function ProfilePage() {
     <div className="space-y-6">
        <div>
             <h1 className="text-3xl font-bold tracking-tight mb-1">Meu Perfil</h1>
-            <p className="text-muted-foreground">Gerencie suas informações pessoais e de segurança.</p>
+            <p className="text-muted-foreground">Gerencie suas informações pessoais, de segurança e de conta.</p>
         </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-1 space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row justify-between items-start">
-              <div>
-                <CardTitle>Visão Geral</CardTitle>
-                <CardDescription>Suas informações de perfil.</CardDescription>
-              </div>
-               <Button variant={isEditing ? "ghost" : "outline"} size="sm" onClick={() => setIsEditing(!isEditing)}>
-                    {isEditing ? "Cancelar" : "Editar Perfil"}
-                </Button>
-            </CardHeader>
-            <CardContent>
-              <Form {...profileForm}>
-                <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
-                    <div className="flex flex-col items-center space-y-4">
-                         <Avatar className="h-24 w-24">
-                            <AvatarImage src={avatarPreview || currentUser.avatarUrl} alt="Avatar do usuário"/>
-                            <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        {isEditing && (
-                             <Button asChild variant="outline" size="sm">
-                                <Label htmlFor="avatar-upload" className="cursor-pointer">
-                                    <Upload className="mr-2 h-4 w-4" /> Trocar Foto
-                                </Label>
-                            </Button>
-                        )}
-                        <Input
-                            id="avatar-upload"
-                            type="file"
-                            className="hidden"
-                            accept="image/png, image/jpeg, image/gif"
-                            onChange={onSelectFile}
-                            disabled={!isEditing}
-                        />
-
+      
+      <Tabs defaultValue="personal" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="personal">Dados Pessoais</TabsTrigger>
+            <TabsTrigger value="security">Segurança</TabsTrigger>
+        </TabsList>
+        <TabsContent value="personal">
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <div>
+                        <CardTitle>Informações Pessoais</CardTitle>
+                        <CardDescription>Veja e edite suas informações.</CardDescription>
+                        </div>
+                        <Button variant={isEditing ? "ghost" : "outline"} size="sm" onClick={() => setIsEditing(!isEditing)}>
+                            {isEditing ? "Cancelar" : "Editar Perfil"}
+                        </Button>
                     </div>
+                </CardHeader>
+                <CardContent>
+                    <Form {...profileForm}>
+                        <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
+                            <div className="flex flex-col items-center space-y-4">
+                                <Avatar className="h-24 w-24">
+                                    <AvatarImage src={avatarPreview || currentUser.avatarUrl} alt="Avatar do usuário"/>
+                                    <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                {isEditing && (
+                                    <Button asChild variant="outline" size="sm">
+                                        <Label htmlFor="avatar-upload" className="cursor-pointer">
+                                            <Upload className="mr-2 h-4 w-4" /> Trocar Foto
+                                        </Label>
+                                    </Button>
+                                )}
+                                <Input id="avatar-upload" type="file" className="hidden" accept="image/png, image/jpeg, image/gif" onChange={onSelectFile} disabled={!isEditing} />
+                            </div>
 
-                    {isEditing ? (
-                        <>
-                           <FormField control={profileForm.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Nome Completo</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                           <FormField control={profileForm.control} name="jobTitle" render={({ field }) => ( <FormItem> <FormLabel>Cargo/Função</FormLabel> <FormControl><Input placeholder="Ex: Analista de TI" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                           <FormField control={profileForm.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Telefone</FormLabel> <FormControl><Input placeholder="(XX) XXXXX-XXXX" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                        </>
-                    ) : (
-                         <div className="space-y-4">
-                            <h3 className="font-semibold text-lg text-center">{currentUser.name}</h3>
-                            <p className="text-sm text-muted-foreground text-center">{currentUser.email}</p>
+                            {isEditing ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormField control={profileForm.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Nome Completo</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                                <FormField control={profileForm.control} name="jobTitle" render={({ field }) => ( <FormItem> <FormLabel>Cargo/Função</FormLabel> <FormControl><Input placeholder="Ex: Analista de TI" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                                <FormField control={profileForm.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Telefone</FormLabel> <FormControl><Input placeholder="(XX) XXXXX-XXXX" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                                <div className="md:col-span-2 flex justify-end">
+                                    <Button type="submit" disabled={isSubmittingProfile}>
+                                        {isSubmittingProfile && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        Salvar Alterações
+                                    </Button>
+                                </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <InfoRow icon={User} label="Nome Completo" value={currentUser.name} />
+                                    <InfoRow icon={Briefcase} label="Cargo/Função" value={currentUser.jobTitle} />
+                                    <InfoRow icon={Phone} label="Telefone" value={currentUser.phone} />
+                                </div>
+                            )}
+
                             <Separator/>
-                            <div className="space-y-3">
-                                <InfoRow icon={Briefcase} label="Cargo/Função" value={currentUser.jobTitle} />
-                                <InfoRow icon={Phone} label="Telefone" value={currentUser.phone} />
+
+                             <div className="space-y-2">
+                                <h3 className="font-semibold text-md">Informações da Conta</h3>
+                                <InfoRow icon={User} label="E-mail" value={currentUser.email} />
                                 <InfoRow icon={Building} label="Unidade" value={currentUser.unit} />
                                 <InfoRow icon={Library} label="Área" value={areaName} />
                                 <InfoRow icon={Calendar} label="Membro desde" value={currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleDateString() : 'N/A'} />
                             </div>
-                         </div>
-                    )}
-                   
+                            
+                            <Separator/>
 
-                    <Alert>
-                        <AlertTitle className="flex items-center gap-2"><Shield className="h-4 w-4"/> Seus Perfis</AlertTitle>
-                        <AlertDescription className="flex flex-wrap gap-2 pt-2">
-                            {currentUser.roles.map(role => <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : 'secondary'}>{role}</Badge>)}
-                        </AlertDescription>
-                    </Alert>
-
-                     {isEditing && (
-                        <Button type="submit" disabled={isSubmittingProfile} className="w-full">
-                            {isSubmittingProfile && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Salvar Perfil
+                            <Alert>
+                                <AlertTitle className="flex items-center gap-2"><Shield className="h-4 w-4"/> Seus Perfis</AlertTitle>
+                                <AlertDescription className="flex flex-wrap gap-2 pt-2">
+                                    {currentUser.roles.map(role => <Badge key={role} variant={role === 'SGI/Admin' ? 'destructive' : 'secondary'}>{role}</Badge>)}
+                                </AlertDescription>
+                            </Alert>
+                        </form>
+                    </Form>
+                </CardContent>
+            </Card>
+        </TabsContent>
+        <TabsContent value="security">
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card>
+                    <CardHeader>
+                    <CardTitle>Alterar Senha</CardTitle>
+                    <CardDescription>Para sua segurança, escolha uma senha forte.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                    <Form {...passwordForm}>
+                        <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
+                        <FormField control={passwordForm.control} name="currentPassword" render={({ field }) => ( <FormItem> <FormLabel>Senha Atual</FormLabel> <FormControl><Input type="password" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                        <FormField control={passwordForm.control} name="newPassword" render={({ field }) => ( <FormItem> <FormLabel>Nova Senha</FormLabel> <FormControl><Input type="password" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                        <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => ( <FormItem> <FormLabel>Confirmar Nova Senha</FormLabel> <FormControl><Input type="password" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                        <Button type="submit" disabled={isSubmittingPassword}>
+                            {isSubmittingPassword && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Salvar Nova Senha
                         </Button>
-                     )}
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Alterar Senha</CardTitle>
-              <CardDescription>Para sua segurança, escolha uma senha forte.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Form {...passwordForm}>
-                <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
-                  <FormField control={passwordForm.control} name="currentPassword" render={({ field }) => ( <FormItem> <FormLabel>Senha Atual</FormLabel> <FormControl><Input type="password" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                  <FormField control={passwordForm.control} name="newPassword" render={({ field }) => ( <FormItem> <FormLabel>Nova Senha</FormLabel> <FormControl><Input type="password" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                  <FormField control={passwordForm.control} name="confirmPassword" render={({ field }) => ( <FormItem> <FormLabel>Confirmar Nova Senha</FormLabel> <FormControl><Input type="password" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                  <Button type="submit" disabled={isSubmittingPassword}>
-                    {isSubmittingPassword && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Salvar Nova Senha
-                  </Button>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader>
-              <CardTitle>Histórico de Atividade</CardTitle>
-              <CardDescription>Últimos acessos e atividades na sua conta.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <ScrollArea className="h-72">
-                     <Table>
-                        <TableHeader>
-                            <TableRow>
-                            <TableHead>Atividade</TableHead>
-                            <TableHead className="text-right">Data</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {(currentUser.activityHistory && currentUser.activityHistory.length > 0) ? (
-                                currentUser.activityHistory.map((activity, index) => (
-                                    <TableRow key={index}>
-                                        <TableCell className="flex items-center gap-2">
-                                            <LogIn className="h-4 w-4 text-muted-foreground"/> 
-                                            <span className="font-medium">{activity.activity}</span>
-                                        </TableCell>
-                                        <TableCell className="text-right text-muted-foreground">{new Date(activity.timestamp).toLocaleString()}</TableCell>
+                        </form>
+                    </Form>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                    <CardTitle>Histórico de Atividade</CardTitle>
+                    <CardDescription>Últimos acessos e atividades na sua conta.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ScrollArea className="h-72">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                    <TableHead>Atividade</TableHead>
+                                    <TableHead className="text-right">Data</TableHead>
                                     </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={2} className="h-24 text-center">Nenhuma atividade registrada.</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </ScrollArea>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+                                </TableHeader>
+                                <TableBody>
+                                    {(currentUser.activityHistory && currentUser.activityHistory.length > 0) ? (
+                                        currentUser.activityHistory.slice().reverse().map((activity, index) => (
+                                            <TableRow key={index}>
+                                                <TableCell className="flex items-center gap-2">
+                                                    <LogIn className="h-4 w-4 text-muted-foreground"/> 
+                                                    <span className="font-medium">{activity.activity}</span>
+                                                </TableCell>
+                                                <TableCell className="text-right text-muted-foreground">{new Date(activity.timestamp).toLocaleString()}</TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={2} className="h-24 text-center">Nenhuma atividade registrada.</TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </ScrollArea>
+                    </CardContent>
+                </Card>
+            </div>
+        </TabsContent>
+      </Tabs>
        <Dialog open={isCropModalOpen} onOpenChange={setIsCropModalOpen}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
@@ -460,3 +465,6 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+
+    
