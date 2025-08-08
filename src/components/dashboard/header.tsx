@@ -10,6 +10,7 @@ import {
   Search,
   User,
   LogOut,
+  BarChart,
 } from "lucide-react";
 import { AppLogo } from "@/components/logo";
 import {
@@ -46,10 +47,10 @@ import { useSearchContext } from "@/context/search-context";
 const navItems = [
     { href: "/dashboard", icon: Home, label: "Dashboard" },
     { href: "/dashboard/requests", icon: FileText, label: "Solicitações" },
+    { href: "/dashboard/reports", icon: BarChart, label: "Relatórios" },
     { href: "/dashboard/profile", icon: User, label: "Meu Perfil" },
+    { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" },
 ];
-
-const settingsNavItem = { href: "/dashboard/settings/areas", icon: Settings, label: "Configurações" };
 
 export function Header() {
   const pathname = usePathname();
@@ -69,9 +70,11 @@ export function Header() {
       case 'users':
           return 'usuários';
       case 'units':
-          return 'unidades'
+          return 'unidades';
       case 'profile':
-          return 'perfil'
+          return 'perfil';
+      case 'reports':
+          return 'relatórios';
       default:
         return segment;
     }
@@ -108,10 +111,6 @@ export function Header() {
                     {item.label}
                 </Link>
             ))}
-             <Link href={settingsNavItem.href} className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">
-                <settingsNavItem.icon className="h-5 w-5" />
-                {settingsNavItem.label}
-            </Link>
           </nav>
         </SheetContent>
       </Sheet>
