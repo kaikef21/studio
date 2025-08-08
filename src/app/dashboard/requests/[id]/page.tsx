@@ -29,6 +29,7 @@ import { doc, getDoc, updateDoc, arrayUnion, getDocs, collection } from "firebas
 import { db } from "@/lib/firebase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { alvoarLogoBase64 } from "@/lib/logo";
 
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
@@ -487,10 +488,13 @@ export default function RequestDetailPage() {
 
         let requestData = { id: requestDoc.id, ...requestDoc.data() } as ChangeRequest;
 
-        // Ensure approvals.directors exists to avoid runtime errors with old data
-        if (!requestData.approvals.directors) {
-            requestData.approvals.directors = [];
+        // Ensure approvals object and its keys exist to avoid runtime errors with old data
+        if (!requestData.approvals) {
+            requestData.approvals = { viability: [], committee: [], directors: [] };
         }
+        if (!requestData.approvals.viability) requestData.approvals.viability = [];
+        if (!requestData.approvals.committee) requestData.approvals.committee = [];
+        if (!requestData.approvals.directors) requestData.approvals.directors = [];
         
         if(requestData.submittedById) {
             const userDocRef = doc(db, "users", requestData.submittedById);
@@ -531,50 +535,84 @@ export default function RequestDetailPage() {
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 15;
-    
-    // Header
-    doc.setFontSize(22);
-    doc.text(`Relatório de Solicitação de Mudança`, pageWidth / 2, 20, { align: 'center' });
-    doc.setFontSize(12);
-    doc.text(`ID da Solicitação: ${request.id}`, pageWidth / 2, 28, { align: 'center' });
-    
-    let yPos = 40;
+    const cellPadding = 2;
+    let yPos = 0;
 
-    // Basic Info
+    // Colors
+    const primaryColor = '#003366'; // Dark Blue
+    const secondaryColor = '#00AEEF'; // Cyan
+    const textColor = '#333333';
+    const mutedColor = '#777777';
+    const headerColor = '#FFFFFF';
+
+    // Fonts
+    doc.setFont('helvetica');
+
+    // Header
+    doc.addImage(alvoarLogoBase64, 'PNG', margin, 10, 40, 15);
+    doc.setFontSize(22);
+    doc.setTextColor(primaryColor);
+    doc.text('Relatório de Solicitação de Mudança', pageWidth - margin, 20, { align: 'right' });
+    yPos = 40;
+
+    // Title Section
+    doc.setFillColor(primaryColor);
+    doc.rect(margin, yPos, pageWidth - margin * 2, 1, 'F');
+    yPos += 8;
+    doc.setFontSize(16);
+    doc.setTextColor(primaryColor);
+    doc.text(request.title, margin, yPos);
+    yPos += 6;
+    doc.setFontSize(10);
+    doc.setTextColor(mutedColor);
+    doc.text(`ID da Solicitação: ${request.id}`, margin, yPos);
+    yPos += 10;
+    
+    // AutoTable Styling
+    const headStyles = { fillColor: primaryColor, textColor: headerColor, fontStyle: 'bold' };
+    const subheadStyles = { fillColor: '#EFEFEF', textColor: primaryColor, fontStyle: 'bold', fontSize: 11 };
+
+    // Basic Info Table
     autoTable(doc, {
         startY: yPos,
         head: [['Detalhes da Solicitação']],
         body: [
-            ['Título', request.title],
-            ['Status', request.status],
-            ['Solicitante', submittedByUser.name],
-            ['Email do Solicitante', submittedByUser.email],
-            ['Data de Envio', getSubmittedDate()],
-            ['Workflow', request.workflow],
-            ['Tipo', request.type],
-            ['Unidade', request.unit],
+            [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
+            [{ content: 'Solicitante', styles: { fontStyle: 'bold' } }, submittedByUser.name],
+            [{ content: 'Email', styles: { fontStyle: 'bold' } }, submittedByUser.email],
+            [{ content: 'Data de Envio', styles: { fontStyle: 'bold' } }, getSubmittedDate()],
+            [{ content: 'Workflow', styles: { fontStyle: 'bold' } }, request.workflow],
+            [{ content: 'Tipo', styles: { fontStyle: 'bold' } }, request.type],
+            [{ content: 'Unidade', styles: { fontStyle: 'bold' } }, request.unit],
         ],
         theme: 'grid',
-        headStyles: { fillColor: [22, 163, 74] },
+        headStyles: headStyles,
+        columnStyles: { 0: { cellWidth: 40 } },
+        didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
     });
     yPos = (doc as any).lastAutoTable.finalY + 10;
 
-    // Description sections
+    // Description Sections
     const addDescriptionSection = (title: string, content: string) => {
-        doc.setFontSize(14);
-        doc.text(title, margin, yPos);
-        yPos += 6;
-        doc.setFontSize(10);
-        const splitText = doc.splitTextToSize(content, pageWidth - margin * 2);
-        doc.text(splitText, margin, yPos);
-        yPos += (splitText.length * 5) + 10;
+        if (yPos > pageHeight - 40) { doc.addPage(); yPos = margin; }
+        autoTable(doc, {
+            startY: yPos,
+            head: [[title]],
+            body: [[content]],
+            theme: 'grid',
+            headStyles: subheadStyles,
+            bodyStyles: { textColor: textColor, cellPadding: cellPadding },
+            didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
+        });
+        yPos = (doc as any).lastAutoTable.finalY + 10;
     }
     
-    addDescriptionSection("Justificativa", request.justification);
+    addDescriptionSection("Justificativa da Mudança", request.justification);
     addDescriptionSection("Situação Atual", request.description.currentSituation);
     addDescriptionSection("Mudança Proposta", request.description.proposedChange);
-    addDescriptionSection("Objetivo da Mudança", request.description.objective);
+    addDescriptionSection("Objetivo e Benefícios Esperados", request.description.objective);
 
     const getApprovalsForAreaTypeReport = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
         const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
@@ -590,43 +628,40 @@ export default function RequestDetailPage() {
     const viabilityApprovalsForReport = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaTypeReport('Viabilidade Industrial') : [];
     const committeeApprovalsForReport = getApprovalsForAreaTypeReport('Comitê de Mudanças');
 
-    // Approvals
+    // Approvals Tables
     const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
         if(!approvals || approvals.length === 0) return;
+        if (yPos > pageHeight - 60) { doc.addPage(); yPos = margin; }
         
         const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
         const body = approvals.map(app => {
             let name = (app as AreaApproval).areaName || (app as DirectorApproval).directorateName;
-            if (name === 'Diretoria de Vendas e Comércio Exterior') {
-                name = 'Diretoria de Vendas';
-            }
+            if (name === 'Diretoria de Vendas e Comércio Exterior') name = 'Diretoria de Vendas';
             return [
-                name,
-                app.status,
-                app.user?.name || '-',
-                app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-',
-                app.comment || '-',
+                { content: name, styles: { cellWidth: 35 } },
+                { content: app.status, styles: { cellWidth: 20 } },
+                { content: app.user?.name || '-', styles: { cellWidth: 35 } },
+                { content: app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-', styles: { cellWidth: 20 } },
+                { content: app.comment || '-', styles: { cellWidth: 'auto'} },
             ];
         });
-
-        if (yPos + 30 > doc.internal.pageSize.getHeight()) {
-            doc.addPage();
-            yPos = 20;
-        }
 
         autoTable(doc, {
             startY: yPos,
             head: [[title]],
-            body: [],
-            theme: 'striped',
-            headStyles: { fillColor: [41, 128, 185] },
+            headStyles: subheadStyles,
+            didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
         });
-
+        
         autoTable(doc, {
             startY: (doc as any).lastAutoTable.finalY,
-            head,
-            body,
+            head: head,
+            body: body,
             theme: 'grid',
+            headStyles: { fillColor: secondaryColor, textColor: headerColor, fontSize: 9 },
+            bodyStyles: { fontSize: 8, cellPadding: cellPadding },
+            columnStyles: { 4: { cellWidth: 70 } },
+            didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
         });
         yPos = (doc as any).lastAutoTable.finalY + 10;
     };
@@ -635,7 +670,16 @@ export default function RequestDetailPage() {
     if(committeeApprovalsForReport.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovalsForReport);
     if(request.approvals.directors && request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
     
-    // Save the PDF
+    // Footer
+    const pageCount = (doc as any).internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(mutedColor);
+        doc.text(`Página ${i} de ${pageCount}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+        doc.text(`Relatório gerado em: ${new Date().toLocaleString('pt-BR')}`, margin, pageHeight - 10);
+    }
+    
     const sanitizedTitle = request.title.replace(/[\W_]+/g, "_").toLowerCase();
     doc.save(`relatorio_sc_${sanitizedTitle}.pdf`);
   };
