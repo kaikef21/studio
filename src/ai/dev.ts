@@ -1,4 +1,5 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/summarize-change-request.ts';
+// Arquivo de desenvolvimento para registrar e testar fluxos do Genkit.
+// Importe seus fluxos aqui para que o servidor de desenvolvimento do Genkit os reconheça.
