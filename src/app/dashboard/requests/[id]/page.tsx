@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download } from "lucide-react";
+import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download, MessageSquare } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -73,6 +73,9 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
     const { toast } = useToast();
     const [comments, setComments] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    
+    if (request.status !== 'Aguardando Revisão') return null;
+    if (!currentUser?.roles.includes('SGI/Admin')) return null;
 
     const handleInitialReview = async (newStatus: 'Em andamento' | 'Rejeitado') => {
         if (!currentUser) return;
@@ -82,6 +85,7 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
             action: newStatus === 'Em andamento' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
+            status: newStatus === 'Em andamento' ? 'Aprovado' : 'Rejeitado',
             date: new Date().toISOString(),
             comment: comments || (newStatus === 'Rejeitado' ? 'Rejeitado na revisão inicial pelo administrador.' : 'Fluxo de aprovação iniciado.'),
         };
@@ -160,7 +164,7 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
         setIsSubmitting(false);
     }
 
-    const title = `${approval.directorateName.toUpperCase()}`
+    const title = `${approval.directorateName}`
     const isActionable = approval.status === 'Pendente' && allPreviousStepsApproved && canApprove;
 
 
@@ -178,7 +182,12 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
                                 <span className="font-bold text-lg">{approval.status}</span>
                                 {approval.user && <span className="text-sm text-muted-foreground">por {approval.user.name} em {new Date(approval.date!).toLocaleDateString()}</span>}
                             </div>
-                            {approval.comment && <p className="mt-2 text-muted-foreground">{approval.comment}</p>}
+                            {approval.comment && (
+                                <div className="mt-2 text-sm p-3 bg-muted rounded-lg flex items-start gap-2">
+                                     <MessageSquare className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0"/>
+                                     <p className="text-muted-foreground whitespace-pre-wrap">{approval.comment}</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </CardContent>
@@ -209,6 +218,9 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
                                     Aprovar
                                 </Button>
                             </div>
+                            {!isActionable && (
+                                <p className="text-xs text-center text-muted-foreground">Você não tem permissão para avaliar esta diretoria.</p>
+                            )}
                         </div>
                     )}
                 </CardContent>
@@ -315,6 +327,11 @@ export default function RequestDetailPage() {
       
       const area = areas.find(a => a.id === areaId);
       if (!area) return;
+      
+      if (!currentUser.areaId || currentUser.areaId !== areaId) {
+          toast({ variant: "destructive", title: "Acesso Negado", description: "Você não tem permissão para avaliar esta área."});
+          return;
+      }
 
       const newApproval: AreaApproval = {
           areaId,
@@ -532,7 +549,7 @@ export default function RequestDetailPage() {
     doc.setFontSize(22);
     doc.text(`Relatório de Solicitação de Mudança`, pageWidth / 2, 20, { align: 'center' });
     doc.setFontSize(12);
-    doc.text(`ID: ${request.id}`, pageWidth / 2, 28, { align: 'center' });
+    doc.text(`ID da Solicitação: ${request.id}`, pageWidth / 2, 28, { align: 'center' });
     
     let yPos = 40;
 
@@ -608,11 +625,11 @@ export default function RequestDetailPage() {
 
     if(viabilityApprovals.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovals);
     if(committeeApprovals.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovals);
-    if(request.approvals.directors.length > 0) generateApprovalTable('Validação das Diretorias', request.approvals.directors);
+    if(request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
     
     // Save the PDF
     const sanitizedTitle = request.title.replace(/[\W_]+/g, "_").toLowerCase();
-    doc.save(`relatorio_${sanitizedTitle}.pdf`);
+    doc.save(`relatorio_sc_${sanitizedTitle}.pdf`);
   };
 
 
@@ -631,15 +648,15 @@ export default function RequestDetailPage() {
                 ) : (
                     <CardTitle className="text-2xl">{request.title}</CardTitle>
                 )}
-                <CardDescription>
+                <div className="text-sm text-muted-foreground pt-1">
                   <Badge variant="outline" className="flex items-center gap-2 w-fit">
                     <span className={cn("h-2 w-2 rounded-full", statusColorMap[request.status])}></span>
                     <span>{request.status}</span>
                   </Badge>
-                </CardDescription>
+                </div>
               </div>
               <div className="flex flex-col items-end gap-2">
-                {!isEditing && (
+                {!isEditing && currentUser?.id === request.submittedById && (
                     <Button variant="outline" size="sm" onClick={handleEditToggle}>
                         <Pencil className="mr-2 h-4 w-4" /> Editar Solicitação
                     </Button>
@@ -652,20 +669,20 @@ export default function RequestDetailPage() {
                 <>
                   <div>
                     <Label htmlFor="justification">Justificativa</Label>
-                    <Textarea id="justification" value={editableRequestData?.justification} onChange={(e) => handleInputChange('justification', e.target.value)} />
+                    <Textarea id="justification" value={editableRequestData?.justification} onChange={(e) => handleInputChange('justification', e.target.value)} rows={3}/>
                   </div>
                   <Separator />
                   <div>
                     <Label htmlFor="currentSituation">Situação Atual</Label>
-                    <Textarea id="currentSituation" value={editableRequestData?.description.currentSituation} onChange={(e) => handleDescriptionChange('currentSituation', e.target.value)} />
+                    <Textarea id="currentSituation" value={editableRequestData?.description.currentSituation} onChange={(e) => handleDescriptionChange('currentSituation', e.target.value)} rows={5}/>
                   </div>
                   <div>
                     <Label htmlFor="proposedChange">Mudança Proposta</Label>
-                    <Textarea id="proposedChange" value={editableRequestData?.description.proposedChange} onChange={(e) => handleDescriptionChange('proposedChange', e.target.value)} />
+                    <Textarea id="proposedChange" value={editableRequestData?.description.proposedChange} onChange={(e) => handleDescriptionChange('proposedChange', e.target.value)} rows={5}/>
                   </div>
                   <div>
                     <Label htmlFor="objective">Objetivo da Mudança</Label>
-                    <Textarea id="objective" value={editableRequestData?.description.objective} onChange={(e) => handleDescriptionChange('objective', e.target.value)} />
+                    <Textarea id="objective" value={editableRequestData?.description.objective} onChange={(e) => handleDescriptionChange('objective', e.target.value)} rows={5}/>
                   </div>
                 </>
             ) : (
@@ -694,7 +711,7 @@ export default function RequestDetailPage() {
         <div className="space-y-6">
           <ApprovalStage title="Aprovações de Viabilidade Industrial" approvals={viabilityApprovals} onUpdate={handleAreaApprovalUpdate} />
           
-          {(request.workflow === 'Viabilidade Industrial' && viabilityApprovals.length > 0 && !allViabilityApproved) ? (
+          {(request.workflow === 'Viabilidade Industrial' && viabilityApprovals.length > 0 && !allViabilityApproved && request.status !== 'Rejeitado') ? (
               <Card>
                   <CardHeader><CardTitle>Aprovações do Comitê de Mudanças</CardTitle></CardHeader>
                   <CardContent className="text-center text-muted-foreground p-6 bg-muted rounded-lg">
@@ -707,7 +724,7 @@ export default function RequestDetailPage() {
           
           <Card>
               <CardHeader>
-                  <CardTitle>Aprovação das Diretorias</CardTitle>
+                  <CardTitle>Aprovações das Diretorias</CardTitle>
                   <CardDescription>Aprovação final de todas as diretorias para a implementação da mudança.</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -761,5 +778,7 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    
 
     
