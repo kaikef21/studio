@@ -40,6 +40,7 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Skeleton } from "../ui/skeleton";
 import { ThemeToggle } from "./theme-toggle";
+import { useSearchContext } from "@/context/search-context";
 
 
 const navItems = [
@@ -53,6 +54,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { currentUser, isLoading } = useUserContext();
+  const { searchQuery, setSearchQuery } = useSearchContext();
   const pathSegments = pathname.split("/").filter(Boolean);
 
   const translateSegment = (segment: string) => {
@@ -79,13 +81,7 @@ export function Header() {
     router.push('/');
   }
 
-  const isActive = (href: string) => {
-      if (href.includes("/settings")) {
-          return pathname.startsWith(href) || pathname.startsWith("/dashboard/settings");
-      }
-      if (href === "/dashboard") return pathname === href;
-      return pathname.startsWith(href);
-  }
+  const isRequestsPage = pathname.startsWith('/dashboard/requests');
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -146,12 +142,18 @@ export function Header() {
       </Breadcrumb>
       
       <div className="relative ml-auto flex-1 md:grow-0">
-         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          type="search"
-          placeholder="Pesquisar..."
-          className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[336px]"
-        />
+         {isRequestsPage && (
+          <>
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Pesquisar..."
+              className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[336px]"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </>
+         )}
       </div>
 
       <ThemeToggle />

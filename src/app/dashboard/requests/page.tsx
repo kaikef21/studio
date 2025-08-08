@@ -2,13 +2,13 @@
 "use client";
 
 import Link from "next/link";
-import { PlusCircle, Loader2, Search } from "lucide-react";
+import { PlusCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RequestsTable } from "@/components/requests/requests-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, query, orderBy, where, documentId } from "firebase/firestore";
+import { collection, getDocs, query, orderBy } from "firebase/firestore";
 import type { ChangeRequest, ChangeRequestStatus, Unit, User } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,8 +18,8 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Input } from "@/components/ui/input";
 import { useDebounce } from "@/hooks/use-debounce";
+import { useSearchContext } from "@/context/search-context";
 
 
 export default function AllRequestsPage() {
@@ -32,7 +32,7 @@ export default function AllRequestsPage() {
   const [statusFilter, setStatusFilter] = useState<ChangeRequestStatus | "all">("all");
   const [unitFilter, setUnitFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<DateRange | undefined>(undefined);
-  const [searchQuery, setSearchQuery] = useState("");
+  const { searchQuery } = useSearchContext();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
   const fetchInitialData = useCallback(async () => {
@@ -116,69 +116,68 @@ export default function AllRequestsPage() {
         </Button>
       </div>
 
+       <div className="flex flex-col md:flex-row gap-2">
+            <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as any)}>
+            <SelectTrigger className="flex-1">
+                <SelectValue placeholder="Filtrar por Status" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">Todos os Status</SelectItem>
+                <SelectItem value="Aguardando Revisão Inicial">Aguardando Revisão</SelectItem>
+                <SelectItem value="Em Aprovação">Em Aprovação</SelectItem>
+                <SelectItem value="Aprovado">Aprovado</SelectItem>
+                <SelectItem value="Rejeitado">Rejeitado</SelectItem>
+            </SelectContent>
+            </Select>
+            <Select value={unitFilter} onValueChange={(value) => setUnitFilter(value as any)}>
+            <SelectTrigger className="flex-1">
+                <SelectValue placeholder="Filtrar por Unidade" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">Todas as Unidades</SelectItem>
+                {units.map(unit => <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>)}
+            </SelectContent>
+            </Select>
+            <Popover>
+            <PopoverTrigger asChild>
+            <Button
+                id="date"
+                variant={"outline"}
+                className="flex-1 justify-start text-left font-normal min-w-[240px]"
+            >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {dateFilter?.from ? (
+                dateFilter.to ? (
+                    <>
+                    {format(dateFilter.from, "LLL dd, y", { locale: ptBR })} -{" "}
+                    {format(dateFilter.to, "LLL dd, y", { locale: ptBR })}
+                    </>
+                ) : (
+                    format(dateFilter.from, "LLL dd, y", { locale: ptBR })
+                )
+                ) : (
+                <span>Selecione a data</span>
+                )}
+            </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+            <Calendar
+                initialFocus
+                mode="range"
+                defaultMonth={dateFilter?.from}
+                selected={dateFilter}
+                onSelect={setDateFilter}
+                numberOfMonths={2}
+                locale={ptBR}
+            />
+            </PopoverContent>
+        </Popover>
+        </div>
+
       <Card>
         <CardHeader>
-             <div className="flex-1">
-                <CardTitle>Todas as Solicitações</CardTitle>
-                <CardDescription>Filtre e revise todas as solicitações do sistema.</CardDescription>
-             </div>
-           <div className="flex flex-col md:flex-row gap-2 pt-4">
-                 <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as any)}>
-                    <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Filtrar por Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todos os Status</SelectItem>
-                        <SelectItem value="Aguardando Revisão Inicial">Aguardando Revisão</SelectItem>
-                        <SelectItem value="Em Aprovação">Em Aprovação</SelectItem>
-                        <SelectItem value="Aprovado">Aprovado</SelectItem>
-                        <SelectItem value="Rejeitado">Rejeitado</SelectItem>
-                    </SelectContent>
-                </Select>
-                 <Select value={unitFilter} onValueChange={(value) => setUnitFilter(value as any)}>
-                    <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Filtrar por Unidade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todas as Unidades</SelectItem>
-                        {units.map(unit => <SelectItem key={unit.id} value={unit.name}>{unit.name}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                 <Popover>
-                    <PopoverTrigger asChild>
-                    <Button
-                        id="date"
-                        variant={"outline"}
-                        className="flex-1 justify-start text-left font-normal min-w-[240px]"
-                    >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateFilter?.from ? (
-                        dateFilter.to ? (
-                            <>
-                            {format(dateFilter.from, "LLL dd, y", { locale: ptBR })} -{" "}
-                            {format(dateFilter.to, "LLL dd, y", { locale: ptBR })}
-                            </>
-                        ) : (
-                            format(dateFilter.from, "LLL dd, y", { locale: ptBR })
-                        )
-                        ) : (
-                        <span>Selecione a data</span>
-                        )}
-                    </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                    <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={dateFilter?.from}
-                        selected={dateFilter}
-                        onSelect={setDateFilter}
-                        numberOfMonths={2}
-                        locale={ptBR}
-                    />
-                    </PopoverContent>
-                </Popover>
-             </div>
+            <CardTitle>Todas as Solicitações</CardTitle>
+            <CardDescription>Filtre e revise todas as solicitações do sistema.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
