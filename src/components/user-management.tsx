@@ -106,6 +106,8 @@ export function UserManagement() {
                 avatarUrl: `https://placehold.co/100x100.png?text=${newUserName.trim().charAt(0)}`,
                 roles: newUserRoles,
                 unit: newUserUnit,
+                createdAt: new Date().toISOString(),
+                activityHistory: [{ activity: 'Conta criada', timestamp: new Date().toISOString() }],
                 ...(newUserAreaId && newUserAreaId !== 'none' && { areaId: newUserAreaId }),
             };
 
@@ -253,4 +255,3 @@ export function UserManagement() {
         </Card>
     );
 }
-

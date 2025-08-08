@@ -3,6 +3,12 @@ import type { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'SGI/Admin' | 'Diretor' | 'Solicitante';
 
+export type UserActivity = {
+    activity: string;
+    timestamp: string; // ISO 8601 string
+    ip?: string; // Optional IP address
+}
+
 export type User = {
   id: string;
   name: string;
@@ -11,6 +17,10 @@ export type User = {
   areaId?: string;
   unit?: string;
   roles: UserRole[];
+  phone?: string;
+  jobTitle?: string;
+  createdAt?: string; // ISO 8601 string for creation date
+  activityHistory?: UserActivity[];
 };
 
 export type AreaType = 'Viabilidade Industrial' | 'Comitê de Mudanças';

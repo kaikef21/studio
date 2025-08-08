@@ -2,10 +2,10 @@
 "use client";
 
 import React, { createContext, useState, useContext, ReactNode, useEffect, Dispatch, SetStateAction } from 'react';
-import type { User } from '@/lib/types';
+import type { User, UserActivity } from '@/lib/types';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, arrayUnion, serverTimestamp } from 'firebase/firestore';
 
 interface UserContextType {
   currentUser: User | null;
@@ -14,6 +14,21 @@ interface UserContextType {
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
+
+const recordUserActivity = async (userId: string, activity: string) => {
+    const userDocRef = doc(db, "users", userId);
+    const newActivity: UserActivity = {
+        activity,
+        timestamp: new Date().toISOString(),
+    };
+    try {
+        await updateDoc(userDocRef, {
+            activityHistory: arrayUnion(newActivity)
+        });
+    } catch (error) {
+        console.error("Failed to record user activity:", error);
+    }
+}
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -29,7 +44,15 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
           if (userDoc.exists()) {
             // User found in Firestore, set as current user
-            setCurrentUser({ id: userDoc.id, ...userDoc.data() } as User);
+            const userData = { id: userDoc.id, ...userDoc.data() } as User;
+            setCurrentUser(userData);
+            
+            // Don't record login on every single auth state change, only on initial load.
+            // This prevents duplicate entries when hot-reloading.
+            if (!currentUser) { 
+                await recordUserActivity(firebaseUser.uid, 'Login realizado');
+            }
+
           } else {
             // This case should ideally not happen in production if user creation is robust
             console.warn("User authenticated in Firebase but not found in Firestore.");
@@ -65,5 +88,3 @@ export const useUserContext = () => {
   }
   return context;
 };
-
-    
