@@ -1,8 +1,8 @@
 
 "use client"
 
-import { Pie, PieChart, Cell, Tooltip } from "recharts"
-import { ChartContainer, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart"
+import { Pie, PieChart, Cell } from "recharts"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart"
 import type { ChangeRequest } from "@/lib/types";
 
 interface RequestsByStatusChartProps {
@@ -41,15 +41,15 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
   }, {} as any);
 
   return (
-    <div className="h-[300px] w-full flex items-center justify-center">
+    <div className="h-full w-full flex items-center justify-center">
       <ChartContainer
         config={chartConfig}
         className="mx-auto aspect-square w-full max-w-[300px]"
       >
         <PieChart>
-          <Tooltip
+          <ChartTooltip
             cursor={false}
-            content={<ChartTooltipContent hideLabel nameKey="name" />}
+            content={<ChartTooltipContent hideLabel />}
           />
           <Pie
             data={chartData}
@@ -68,7 +68,8 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
               index,
             }) => {
               const RADIAN = Math.PI / 180
-              const radius = 12 + innerRadius + (outerRadius - innerRadius)
+              // Adjust the radius to bring the labels closer to the pie chart
+              const radius = innerRadius + (outerRadius - innerRadius) * 0.5 + 20
               const x = cx + radius * Math.cos(-midAngle * RADIAN)
               const y = cy + radius * Math.sin(-midAngle * RADIAN)
 
@@ -80,7 +81,7 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
                   textAnchor={x > cx ? "start" : "end"}
                   dominantBaseline="central"
                 >
-                  {chartData[index].name} ({value})
+                  {`${chartData[index].name} (${value})`}
                 </text>
               )
             }}
@@ -91,7 +92,7 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
           </Pie>
            <ChartLegend
             content={<ChartLegendContent nameKey="name" />}
-            className="-translate-y-[10px] flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
+            className="-translate-y-[15px] flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
           />
         </PieChart>
       </ChartContainer>

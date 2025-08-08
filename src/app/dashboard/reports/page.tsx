@@ -94,42 +94,45 @@ export default function ReportsPage() {
                     <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <StatCard Icon={BarChart} title="Volume Total de Solicitações" value={requests.length.toString()} description="Total de solicitações no sistema." />
-                    <StatCard Icon={Clock} title="Tempo Médio de Aprovação" value={`${avgApprovalTime} dias`} description="Média para solicitações concluídas." />
-                    <StatCard Icon={Type} title="Tipo Mais Comum" value="Permanente" description="Análise de tipo de mudança." />
+                <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <StatCard Icon={BarChart} title="Volume Total de Solicitações" value={requests.length.toString()} description="Total de solicitações no sistema." />
+                        <StatCard Icon={Clock} title="Tempo Médio de Aprovação" value={`${avgApprovalTime} dias`} description="Média para solicitações concluídas." />
+                        <StatCard Icon={Type} title="Tipo Mais Comum" value="Permanente" description="Análise de tipo de mudança." />
+                    </div>
 
-                    <div className="md:col-span-2 lg:col-span-3">
-                         <Card>
+                    <Card className="col-span-1 md:col-span-2 lg:col-span-3">
+                        <CardHeader>
+                            <CardTitle>Volume de Solicitações ao Longo do Tempo</CardTitle>
+                            <CardDescription>Novas solicitações criadas nos últimos meses.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="pl-0">
+                            <RequestsOverTimeChart requests={requests} />
+                        </CardContent>
+                    </Card>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <Card>
                             <CardHeader>
-                                <CardTitle>Volume de Solicitações ao Longo do Tempo</CardTitle>
-                                <CardDescription>Novas solicitações criadas nos últimos meses.</CardDescription>
+                                <CardTitle>Solicitações por Status</CardTitle>
+                                <CardDescription>Distribuição do status de todas as solicitações.</CardDescription>
                             </CardHeader>
-                            <CardContent className="pl-0">
-                                <RequestsOverTimeChart requests={requests} />
+                            <CardContent className="h-[350px] flex items-center justify-center">
+                                <RequestsByStatusChart requests={requests} />
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Solicitações por Tipo</CardTitle>
+                                <CardDescription>Distribuição entre solicitações permanentes e temporárias.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="h-[350px] flex items-center justify-center">
+                                <RequestsByTypeChart requests={requests} />
                             </CardContent>
                         </Card>
                     </div>
-
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Solicitações por Status</CardTitle>
-                            <CardDescription>Distribuição do status de todas as solicitações.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="h-[300px] flex items-center justify-center">
-                             <RequestsByStatusChart requests={requests} />
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Solicitações por Tipo</CardTitle>
-                            <CardDescription>Distribuição entre solicitações permanentes e temporárias.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="h-[300px] flex items-center justify-center">
-                             <RequestsByTypeChart requests={requests} />
-                        </CardContent>
-                    </Card>
-                    <Card>
+                    
+                    <Card className="col-span-1 md:col-span-2 lg:col-span-3">
                         <CardHeader>
                             <CardTitle>Solicitações por Unidade</CardTitle>
                             <CardDescription>Volume de solicitações originadas em cada unidade.</CardDescription>
