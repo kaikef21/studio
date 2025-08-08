@@ -154,8 +154,10 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     
     let canApprove = false;
     if (currentUser?.roles.includes('Diretor')) {
-        if (approval.directorateName === 'Diretoria de Vendas' || approval.directorateName === 'Diretoria de Vendas e Comércio Exterior') {
-            canApprove = currentUser?.jobTitle === 'Diretoria de Vendas' || currentUser?.jobTitle === 'Diretoria de Vendas e Comércio Exterior';
+        // This logic handles both old and new directorate names for permission checking
+        const isSalesDirector = currentUser?.jobTitle === 'Diretoria de Vendas' || currentUser?.jobTitle === 'Diretoria de Vendas e Comércio Exterior';
+        if (approval.directorateName === 'Diretoria de Vendas e Comércio Exterior' || approval.directorateName === 'Diretoria de Vendas') {
+            canApprove = isSalesDirector;
         } else {
             canApprove = currentUser?.jobTitle === approval.directorateName;
         }
@@ -172,18 +174,18 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
         setIsSubmitting(false);
     }
     
-    let title = approval.directorateName;
-    if (title === 'Diretoria de Vendas e Comércio Exterior') {
-        title = 'Diretoria de Vendas';
-    }
-
     const isActionable = approval.status === 'Pendente' && allPreviousStepsApproved && canApprove;
+    
+    // Always display the shorter name for consistency in the UI
+    const directorateTitle = (approval.directorateName === 'Diretoria de Vendas e Comércio Exterior' || approval.directorateName === 'Diretoria de Vendas')
+        ? 'Diretoria de Vendas' 
+        : approval.directorateName;
 
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-base">{title}</CardTitle>
+                <CardTitle className="text-base">{directorateTitle}</CardTitle>
             </CardHeader>
             {approval.status !== 'Pendente' ? (
                  <CardContent>
@@ -412,24 +414,19 @@ export default function RequestDetailPage() {
     ) => {
         if (!request || !currentUser) return;
 
-        let title = directorateName;
-        if (title === 'Diretoria de Vendas e Comércio Exterior') {
-            title = 'Diretoria de Vendas';
-        }
-
         const newDirectorApproval: DirectorApproval = {
             directorateName,
             status: newStatus,
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
             date: new Date().toISOString(),
-            comment: comment || (newStatus === 'Aprovado' ? `Aprovado pela ${title}.` : ''),
+            comment: comment || (newStatus === 'Aprovado' ? `Aprovado pela ${directorateName}.` : ''),
         };
 
         const newTimelineEvent = {
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
-            action: `Aprovação da ${title}`,
+            action: `Aprovação da ${directorateName}`,
             status: newStatus,
             date: new Date().toISOString(),
             comment: comment,
@@ -468,7 +465,7 @@ export default function RequestDetailPage() {
                 }
             });
 
-            toast({ title: "Decisão Registrada", description: `A decisão da ${title} foi registrada.` });
+            toast({ title: "Decisão Registrada", description: `A decisão da ${directorateName} foi registrada.` });
 
         } catch (error) {
             console.error("Erro ao registrar aprovação da diretoria:", error);
@@ -574,9 +571,19 @@ export default function RequestDetailPage() {
     addDescriptionSection("Mudança Proposta", request.description.proposedChange);
     addDescriptionSection("Objetivo da Mudança", request.description.objective);
 
-    const viabilityApprovalsForReport = getApprovalsForAreaType('Viabilidade Industrial');
-    const committeeApprovalsForReport = getApprovalsForAreaType('Comitê de Mudanças');
+    const getApprovalsForAreaTypeReport = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
+        const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
+        return impactedAreasDetails
+          .filter(area => area.type === type)
+          .map(area => {
+            const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
+            const existing = (request.approvals[approvalType] || []).find(app => app.areaId === area.id);
+            return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
+          });
+    }
 
+    const viabilityApprovalsForReport = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaTypeReport('Viabilidade Industrial') : [];
+    const committeeApprovalsForReport = getApprovalsForAreaTypeReport('Comitê de Mudanças');
 
     // Approvals
     const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
