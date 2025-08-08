@@ -148,7 +148,7 @@ export function RequestForm() {
             },
             submittedById: currentUser.id,
             submittedDate: new Date().toISOString(),
-            status: "Aguardando Revisão Inicial",
+            status: "Aguardando Revisão",
             timeline: [{
                 userId: currentUser.id,
                 user: { name: userData.name, avatarUrl: userData.avatarUrl },
@@ -204,7 +204,7 @@ export function RequestForm() {
                 <FormItem>
                   <FormLabel>Título</FormLabel>
                   <FormControl>
-                    <Input placeholder="ex: Atualizar Software da Linha de Produção" {...field} />
+                    <Input placeholder="ex: Homologar novo insumo" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -32,9 +32,9 @@ type RequestsTableProps = {
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
-    'Em Aprovação': 'bg-blue-500',
+    'Em andamento': 'bg-blue-500',
     'Rejeitado': 'bg-red-500',
-    'Aguardando Revisão Inicial': 'bg-yellow-500',
+    'Aguardando Revisão': 'bg-yellow-500',
 }
 
 const getSubmittedDate = (date: ChangeRequest['submittedDate']) => {

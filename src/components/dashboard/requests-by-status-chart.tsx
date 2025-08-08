@@ -11,16 +11,16 @@ interface RequestsByStatusChartProps {
 
 const COLORS = {
   'Aprovado': 'hsl(var(--chart-2))', // green
-  'Em Aprovação': 'hsl(var(--chart-1))', // blue
+  'Em andamento': 'hsl(var(--chart-1))', // blue
   'Rejeitado': 'hsl(var(--chart-5))', // red
-  'Aguardando Revisão Inicial': 'hsl(var(--chart-3))', // yellow
+  'Aguardando Revisão': 'hsl(var(--chart-3))', // yellow
 };
 
 const statusTranslation = {
   'Aprovado': 'Aprovado',
-  'Em Aprovação': 'Em Aprovação',
+  'Em andamento': 'Em andamento',
   'Rejeitado': 'Rejeitado',
-  'Aguardando Revisão Inicial': 'Revisão Pendente',
+  'Aguardando Revisão': 'Revisão Pendente',
 }
 
 export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) {

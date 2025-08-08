@@ -123,8 +123,8 @@ export default function AllRequestsPage() {
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="all">Todos os Status</SelectItem>
-                <SelectItem value="Aguardando Revisão Inicial">Aguardando Revisão</SelectItem>
-                <SelectItem value="Em Aprovação">Em Aprovação</SelectItem>
+                <SelectItem value="Aguardando Revisão">Aguardando Revisão</SelectItem>
+                <SelectItem value="Em andamento">Em andamento</SelectItem>
                 <SelectItem value="Aprovado">Aprovado</SelectItem>
                 <SelectItem value="Rejeitado">Rejeitado</SelectItem>
             </SelectContent>

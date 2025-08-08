@@ -16,7 +16,7 @@ import { RequestsOverTimeChart } from "@/components/dashboard/requests-over-time
 
 export default function Dashboard() {
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
-  const [stats, setStats] = useState({ total: 0, emAprovacao: 0, aprovado: 0, rejeitado: 0 });
+  const [stats, setStats] = useState({ total: 0, emAndamento: 0, aprovado: 0, rejeitado: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
@@ -29,11 +29,11 @@ export default function Dashboard() {
       const allRequests = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChangeRequest));
       
       const total = allRequests.length;
-      const emAprovacao = allRequests.filter(r => r.status === 'Em Aprovação' || r.status === 'Aguardando Revisão Inicial').length;
+      const emAndamento = allRequests.filter(r => r.status === 'Em andamento' || r.status === 'Aguardando Revisão').length;
       const aprovado = allRequests.filter(r => r.status === 'Aprovado').length;
       const rejeitado = allRequests.filter(r => r.status === 'Rejeitado').length;
 
-      setStats({ total, emAprovacao, aprovado, rejeitado });
+      setStats({ total, emAndamento, aprovado, rejeitado });
       setRequests(allRequests); 
 
     } catch (error) {
@@ -73,8 +73,8 @@ export default function Dashboard() {
         <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard Icon={FileText} title="Total de Solicitações" value={stats.total.toString()} description="Todas as solicitações criadas." />
-            <StatCard Icon={Clock} title="Em Aprovação" value={stats.emAprovacao.toString()} description="Aguardando revisão ou aprovação." cardClassName="bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800" />
-            <StatCard Icon={CheckCircle} title="Aprovadas" value={stats.aprovado.toString()} description="Solicitações concluídas com sucesso." cardClassName="bg-green-100 dark:bg-green-900/30 border-green-200 dark:border-green-800" />
+            <StatCard Icon={Clock} title="Em andamento" value={stats.emAndamento.toString()} description="Aguardando aprovação." cardClassName="bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800" />
+            <StatCard Icon={CheckCircle} title="Aprovadas" value={stats.aprovado.toString()} description="Solicitações concluídas." cardClassName="bg-green-100 dark:bg-green-900/30 border-green-200 dark:border-green-800" />
             <StatCard Icon={XCircle} title="Rejeitadas" value={stats.rejeitado.toString()} description="Solicitações que foram rejeitadas." cardClassName="bg-red-100 dark:bg-red-900/30 border-red-200 dark:border-red-800" />
           </div>
 

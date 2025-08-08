@@ -33,9 +33,9 @@ import autoTable from "jspdf-autotable";
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
     'Aprovado': 'bg-green-500',
-    'Em Aprovação': 'bg-blue-500',
+    'Em andamento': 'bg-blue-500',
     'Rejeitado': 'bg-red-500',
-    'Aguardando Revisão Inicial': 'bg-yellow-500',
+    'Aguardando Revisão': 'bg-yellow-500',
 }
 
 const approvalStatusIcon: Record<ApprovalStatus, React.ReactElement> = {
@@ -74,14 +74,14 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
     const [comments, setComments] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleInitialReview = async (newStatus: 'Em Aprovação' | 'Rejeitado') => {
+    const handleInitialReview = async (newStatus: 'Em andamento' | 'Rejeitado') => {
         if (!currentUser) return;
         setIsSubmitting(true);
 
         const newTimelineEvent = {
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
-            action: newStatus === 'Em Aprovação' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
+            action: newStatus === 'Em andamento' ? 'Aprovou a revisão inicial' : 'Rejeitou a solicitação',
             date: new Date().toISOString(),
             comment: comments || (newStatus === 'Rejeitado' ? 'Rejeitado na revisão inicial pelo administrador.' : 'Fluxo de aprovação iniciado.'),
         };
@@ -93,8 +93,8 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
                 timeline: arrayUnion(newTimelineEvent)
             };
             
-            // Set the deadline when moving to 'Em Aprovação'
-            if (newStatus === 'Em Aprovação') {
+            // Set the deadline when moving to 'Em andamento'
+            if (newStatus === 'Em andamento') {
                 const deadline = new Date();
                 deadline.setDate(deadline.getDate() + 7); // 7 days from now
                 updatePayload.deadline = deadline.toISOString();
@@ -107,7 +107,7 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
 
             toast({
                 title: "Revisão Concluída",
-                description: `A solicitação foi ${newStatus === 'Em Aprovação' ? 'aprovada para o próximo estágio' : 'rejeitada'}.`,
+                description: `A solicitação foi ${newStatus === 'Em andamento' ? 'aprovada para o próximo estágio' : 'rejeitada'}.`,
             });
         } catch (error) {
             console.error("Erro ao atualizar revisão inicial:", error);
@@ -132,7 +132,7 @@ function AdminInitialReviewCard({ request, onUpdateRequest }: { request: ChangeR
                     <Button variant="destructive" className="w-full" onClick={() => handleInitialReview('Rejeitado')} disabled={isSubmitting}>
                         {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} Rejeitar
                     </Button>
-                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleInitialReview('Em Aprovação')} disabled={isSubmitting}>
+                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleInitialReview('Em andamento')} disabled={isSubmitting}>
                         {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} Iniciar Fluxo
                     </Button>
                 </div>
@@ -148,6 +148,9 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     
+    // Director can only approve their own directorate
+    const canApprove = currentUser?.roles.includes('Diretor') && currentUser?.jobTitle === approval.directorateName;
+
     const handleDecision = async (status: ApprovalStatus) => {
         if (status === 'Rejeitado' && !comment.trim()) {
             toast({ variant: "destructive", title: "Comentário obrigatório", description: "A justificativa é obrigatória para rejeitar."});
@@ -159,6 +162,8 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     }
 
     const title = `VALIDAÇÃO ${approval.directorateName.toUpperCase()}`
+    const isActionable = approval.status === 'Pendente' && allPreviousStepsApproved && canApprove;
+
 
     return (
         <Card>
@@ -192,15 +197,15 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
                                 placeholder="Adicione os comentários..." 
                                 value={comment}
                                 onChange={(e) => setComment(e.target.value)}
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || !isActionable}
                                 rows={3}
                             />
                             <div className="flex gap-4">
-                                <Button variant="destructive" className="w-full" onClick={() => handleDecision('Rejeitado')} disabled={isSubmitting}>
+                                <Button variant="destructive" className="w-full" onClick={() => handleDecision('Rejeitado')} disabled={isSubmitting || !isActionable}>
                                     {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <XCircle className="mr-2" />} 
                                     Rejeitar
                                 </Button>
-                                <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleDecision('Aprovado')} disabled={isSubmitting}>
+                                <Button className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleDecision('Aprovado')} disabled={isSubmitting || !isActionable}>
                                     {isSubmitting ? <Loader2 className="mr-2 animate-spin" /> : <CheckCircle className="mr-2" />} 
                                     Aprovar
                                 </Button>
@@ -401,7 +406,7 @@ export default function RequestDetailPage() {
             app.directorateName === directorateName ? newDirectorApproval : app
         );
         
-        let finalStatus = request.status;
+        let finalStatus: ChangeRequestStatus = request.status;
 
         if (newStatus === 'Rejeitado') {
             finalStatus = 'Rejeitado';
@@ -509,7 +514,7 @@ export default function RequestDetailPage() {
   const allCommitteeApproved = committeeApprovals.every(a => a.status === 'Aprovado');
   
   let allPreviousStepsApprovedForDirectors = false;
-  if (request.status === 'Em Aprovação') {
+  if (request.status === 'Em andamento') {
       if (request.workflow === 'Viabilidade Industrial') {
           allPreviousStepsApprovedForDirectors = viabilityApprovals.length > 0 ? (allViabilityApproved && allCommitteeApproved) : allCommitteeApproved;
       } else {
@@ -627,13 +632,14 @@ export default function RequestDetailPage() {
                 ) : (
                     <CardTitle className="text-2xl">{request.title}</CardTitle>
                 )}
-                <CardDescription>ID: {request.id}</CardDescription>
+                <CardDescription>
+                  <Badge variant="outline" className="flex items-center gap-2 w-fit">
+                    <span className={cn("h-2 w-2 rounded-full", statusColorMap[request.status])}></span>
+                    <span>{request.status}</span>
+                  </Badge>
+                </CardDescription>
               </div>
               <div className="flex flex-col items-end gap-2">
-                 <Badge variant="secondary" className="flex items-center gap-2 text-base">
-                    <span className={cn("h-3 w-3 rounded-full", statusColorMap[request.status])}></span>
-                    {request.status}
-                </Badge>
                 {!isEditing && (
                     <Button variant="outline" size="sm" onClick={handleEditToggle}>
                         <Pencil className="mr-2 h-4 w-4" /> Editar Solicitação

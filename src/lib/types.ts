@@ -36,7 +36,7 @@ export type Unit = {
     name: string;
 }
 
-export type ChangeRequestStatus = 'Aguardando Revisão Inicial' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
+export type ChangeRequestStatus = 'Aguardando Revisão' | 'Em andamento' | 'Aprovado' | 'Rejeitado' ;
 
 export type ApprovalStatus = 'Pendente' | 'Aprovado' | 'Rejeitado';
 
