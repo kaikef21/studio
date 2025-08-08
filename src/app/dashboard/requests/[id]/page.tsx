@@ -404,19 +404,24 @@ export default function RequestDetailPage() {
     ) => {
         if (!request || !currentUser) return;
 
+        let title = directorateName;
+        if (title === 'Diretoria de Vendas e Comércio Exterior') {
+            title = 'Diretoria de Vendas';
+        }
+
         const newDirectorApproval: DirectorApproval = {
             directorateName,
             status: newStatus,
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
             date: new Date().toISOString(),
-            comment: comment || (newStatus === 'Aprovado' ? `Aprovado pela ${directorateName}.` : ''),
+            comment: comment || (newStatus === 'Aprovado' ? `Aprovado pela ${title}.` : ''),
         };
 
         const newTimelineEvent = {
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
-            action: `Aprovação da ${directorateName}`,
+            action: `Aprovação da ${title}`,
             status: newStatus,
             date: new Date().toISOString(),
             comment: comment,
@@ -455,7 +460,7 @@ export default function RequestDetailPage() {
                 }
             });
 
-            toast({ title: "Decisão Registrada", description: `A decisão da ${directorateName} foi registrada.` });
+            toast({ title: "Decisão Registrada", description: `A decisão da ${title} foi registrada.` });
 
         } catch (error) {
             console.error("Erro ao registrar aprovação da diretoria:", error);
@@ -597,13 +602,19 @@ export default function RequestDetailPage() {
         if(approvals.length === 0) return;
         
         const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
-        const body = approvals.map(app => [
-            (app as AreaApproval).areaName || (app as DirectorApproval).directorateName,
-            app.status,
-            app.user?.name || '-',
-            app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-',
-            app.comment || '-',
-        ]);
+        const body = approvals.map(app => {
+            let name = (app as AreaApproval).areaName || (app as DirectorApproval).directorateName;
+            if (name === 'Diretoria de Vendas e Comércio Exterior') {
+                name = 'Diretoria de Vendas';
+            }
+            return [
+                name,
+                app.status,
+                app.user?.name || '-',
+                app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-',
+                app.comment || '-',
+            ];
+        });
 
         if (yPos + 30 > doc.internal.pageSize.getHeight()) {
             doc.addPage();
@@ -729,7 +740,6 @@ export default function RequestDetailPage() {
           <Card>
               <CardHeader>
                   <CardTitle>Aprovações das Diretorias</CardTitle>
-                  <CardDescription>Aprovação final de todas as diretorias para a implementação da mudança.</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(request.approvals.directors || []).map(approval => (
@@ -762,7 +772,7 @@ export default function RequestDetailPage() {
             </div>
             <Separator />
             <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Enviado Em</span><span>{getSubmittedDate()}</span></div>
-            {request.deadline && <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span><span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span></div>}
+            {request.deadline && <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Prazo Final</span><span className="font-medium">{new Date(request.deadline).toLocaleDateString('pt-BR')}</span></div></div>}
           </CardContent>
            {(request.status === 'Aprovado' || request.status === 'Rejeitado') && (
             <CardFooter>
