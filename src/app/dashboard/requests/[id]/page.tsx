@@ -485,7 +485,12 @@ export default function RequestDetailPage() {
             return;
         }
 
-        const requestData = { id: requestDoc.id, ...requestDoc.data() } as ChangeRequest;
+        let requestData = { id: requestDoc.id, ...requestDoc.data() } as ChangeRequest;
+
+        // Ensure approvals.directors exists to avoid runtime errors with old data
+        if (!requestData.approvals.directors) {
+            requestData.approvals.directors = [];
+        }
         
         if(requestData.submittedById) {
             const userDocRef = doc(db, "users", requestData.submittedById);
@@ -587,7 +592,7 @@ export default function RequestDetailPage() {
 
     // Approvals
     const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
-        if(approvals.length === 0) return;
+        if(!approvals || approvals.length === 0) return;
         
         const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
         const body = approvals.map(app => {
@@ -628,7 +633,7 @@ export default function RequestDetailPage() {
 
     if(viabilityApprovalsForReport.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovalsForReport);
     if(committeeApprovalsForReport.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovalsForReport);
-    if(request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
+    if(request.approvals.directors && request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
     
     // Save the PDF
     const sanitizedTitle = request.title.replace(/[\W_]+/g, "_").toLowerCase();
@@ -810,5 +815,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
