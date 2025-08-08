@@ -1,4 +1,3 @@
-
 import type { Timestamp } from "firebase/firestore";
 
 export type UserRole = 'SGI/Admin' | 'Diretor' | 'Solicitante';
@@ -68,7 +67,7 @@ export type AreaApproval = {
 
 export const DIRECTORATES = [
     'Diretoria Industrial',
-    'Diretoria de Vendas e Comércio Exterior',
+    'Diretoria de Vendas',
     'Diretoria de Logística',
     'Diretoria de Marketing'
 ] as const;
