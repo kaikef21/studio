@@ -79,15 +79,6 @@ export default function Dashboard() {
           </div>
 
           <div className="grid grid-cols-1 gap-6">
-            <Card>
-              <CardHeader>
-                  <CardTitle>Solicitações Recentes</CardTitle>
-                  <CardDescription>As últimas 5 solicitações enviadas ao sistema.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                  <RequestsTable requests={requests.slice(0, 5)} showPagination={false} showIdColumn={false} />
-              </CardContent>
-            </Card>
              <Card>
                 <CardHeader>
                     <CardTitle>Volume de Solicitações</CardTitle>
@@ -96,6 +87,15 @@ export default function Dashboard() {
                 <CardContent className="pl-0">
                     <RequestsOverTimeChart requests={requests} />
                 </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                  <CardTitle>Solicitações Recentes</CardTitle>
+                  <CardDescription>As últimas 5 solicitações enviadas ao sistema.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <RequestsTable requests={requests.slice(0, 5)} showPagination={false} />
+              </CardContent>
             </Card>
           </div>
         </>
