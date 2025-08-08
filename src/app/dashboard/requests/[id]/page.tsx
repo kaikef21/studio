@@ -148,7 +148,6 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     
-    // Director can only approve their own directorate
     const canApprove = currentUser?.roles.includes('Diretor') && currentUser?.jobTitle === approval.directorateName;
 
     const handleDecision = async (status: ApprovalStatus) => {
@@ -161,7 +160,7 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
         setIsSubmitting(false);
     }
 
-    const title = `VALIDAÇÃO ${approval.directorateName.toUpperCase()}`
+    const title = `${approval.directorateName.toUpperCase()}`
     const isActionable = approval.status === 'Pendente' && allPreviousStepsApproved && canApprove;
 
 
@@ -396,7 +395,7 @@ export default function RequestDetailPage() {
         const newTimelineEvent = {
             userId: currentUser.id,
             user: { name: currentUser.name, avatarUrl: currentUser.avatarUrl },
-            action: `Validação da ${directorateName}`,
+            action: `Aprovação da ${directorateName}`,
             status: newStatus,
             date: new Date().toISOString(),
             comment: comment,
@@ -708,7 +707,7 @@ export default function RequestDetailPage() {
           
           <Card>
               <CardHeader>
-                  <CardTitle>Validação das Diretorias</CardTitle>
+                  <CardTitle>Aprovação das Diretorias</CardTitle>
                   <CardDescription>Aprovação final de todas as diretorias para a implementação da mudança.</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -762,3 +761,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    
