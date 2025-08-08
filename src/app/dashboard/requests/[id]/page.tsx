@@ -163,8 +163,12 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
         await onUpdate(approval.directorateName, status, comment);
         setIsSubmitting(false);
     }
+    
+    let title = approval.directorateName;
+    if (title === 'Diretoria de Vendas e Comércio Exterior') {
+        title = 'Diretoria de Vendas';
+    }
 
-    const title = `${approval.directorateName}`
     const isActionable = approval.status === 'Pendente' && allPreviousStepsApproved && canApprove;
 
 
@@ -778,7 +782,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
-
-    
