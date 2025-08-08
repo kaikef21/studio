@@ -21,6 +21,11 @@ export type Area = {
   type: AreaType;
 };
 
+export type Unit = {
+    id: string;
+    name: string;
+}
+
 export type ChangeRequestStatus = 'Aguardando Revisão Inicial' | 'Em Aprovação' | 'Aprovado' | 'Rejeitado' ;
 
 export type ApprovalStatus = 'Pendente' | 'Aprovado' | 'Rejeitado';

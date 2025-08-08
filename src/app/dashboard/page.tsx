@@ -73,9 +73,9 @@ export default function Dashboard() {
         <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <StatCard Icon={FileText} title="Total de Solicitações" value={stats.total.toString()} description="Todas as solicitações criadas." />
-            <StatCard Icon={Clock} title="Em Aprovação" value={stats.emAprovacao.toString()} description="Aguardando revisão ou aprovação." />
-            <StatCard Icon={CheckCircle} title="Aprovadas" value={stats.aprovado.toString()} description="Solicitações concluídas com sucesso." />
-            <StatCard Icon={XCircle} title="Rejeitadas" value={stats.rejeitado.toString()} description="Solicitações que foram rejeitadas." />
+            <StatCard Icon={Clock} title="Em Aprovação" value={stats.emAprovacao.toString()} description="Aguardando revisão ou aprovação." cardClassName="bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800" />
+            <StatCard Icon={CheckCircle} title="Aprovadas" value={stats.aprovado.toString()} description="Solicitações concluídas com sucesso." cardClassName="bg-green-100 dark:bg-green-900/30 border-green-200 dark:border-green-800" />
+            <StatCard Icon={XCircle} title="Rejeitadas" value={stats.rejeitado.toString()} description="Solicitações que foram rejeitadas." cardClassName="bg-red-100 dark:bg-red-900/30 border-red-200 dark:border-red-800" />
           </div>
 
           <div className="grid grid-cols-1 gap-6">
@@ -93,7 +93,7 @@ export default function Dashboard() {
                     <CardTitle>Volume de Solicitações</CardTitle>
                     <CardDescription>Volume de novas solicitações criadas nos últimos meses.</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="pl-0">
                     <RequestsOverTimeChart requests={requests} />
                 </CardContent>
             </Card>
