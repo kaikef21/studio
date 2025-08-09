@@ -172,7 +172,7 @@ export default function ProfilePage() {
         let newAvatarUrl = currentUser.avatarUrl;
         const updatedProfileData: any = {
           name: values.name,
-          jobTitle: values.jobTitle,
+          jobTitle: currentUser?.roles.includes('Diretor') ? currentUser.jobTitle : values.jobTitle,
           phone: values.phone,
         };
 
@@ -333,7 +333,7 @@ export default function ProfilePage() {
                             {isEditing ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <FormField control={profileForm.control} name="name" render={({ field }) => ( <FormItem> <FormLabel>Nome Completo</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
-                                <FormField control={profileForm.control} name="jobTitle" render={({ field }) => ( <FormItem> <FormLabel>Cargo/Função</FormLabel> <FormControl><Input placeholder="Ex: Analista de TI" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
+                                <FormField control={profileForm.control} name="jobTitle" render={({ field }) => ( <FormItem> <FormLabel>Cargo/Função</FormLabel> <FormControl><Input placeholder="Ex: Analista de TI" {...field} disabled={currentUser.roles.includes('Diretor')} /></FormControl> <FormMessage /> </FormItem> )}/>
                                 <FormField control={profileForm.control} name="phone" render={({ field }) => ( <FormItem> <FormLabel>Telefone</FormLabel> <FormControl><Input placeholder="(XX) XXXXX-XXXX" {...field} /></FormControl> <FormMessage /> </FormItem> )}/>
                                 <div className="md:col-span-2 flex justify-end">
                                     <Button type="submit" disabled={isSubmittingProfile}>
@@ -465,6 +465,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-
-    

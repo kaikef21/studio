@@ -42,7 +42,7 @@ export function UserManagement() {
     const [newUserAreaId, setNewUserAreaId] = useState("");
     const [newUserUnit, setNewUserUnit] = useState("");
     const [newUserRoles, setNewUserRoles] = useState<UserRole[]>(['Solicitante']);
-    const [newUserJobTitle, setNewUserJobTitle] = useState("");
+    const [newUserJobTitle, setNewUserJobTitle] = useState<DirectorateName | string>("");
 
 
     const fetchData = useCallback(async () => {
@@ -205,8 +205,8 @@ export function UserManagement() {
                                 </div>
                                 {isDirector && (
                                      <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="jobTitle" className="text-right">Cargo</Label>
-                                        <Select onValueChange={setNewUserJobTitle} value={newUserJobTitle} disabled={isCreatingUser}>
+                                        <Label htmlFor="jobTitle" className="text-right">Cargo/Diretoria</Label>
+                                        <Select onValueChange={(value) => setNewUserJobTitle(value as DirectorateName)} value={newUserJobTitle} disabled={isCreatingUser}>
                                             <SelectTrigger className="col-span-3"><SelectValue placeholder="Selecione a diretoria" /></SelectTrigger>
                                             <SelectContent>
                                                 {DIRECTORATES.map((directorate) => <SelectItem key={directorate} value={directorate}>{directorate}</SelectItem>)}
