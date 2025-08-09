@@ -68,12 +68,12 @@ export type AreaApproval = {
 
 export const DIRECTORATES = [
     'Diretoria Industrial',
-    'Diretoria de Vendas e Comércio Exterior',
+    'Diretoria de Vendas',
     'Diretoria de Logística',
     'Diretoria de Marketing'
 ] as const;
 
-export type DirectorateName = typeof DIRECTORATES[number] | 'Diretoria de Vendas';
+export type DirectorateName = typeof DIRECTORATES[number];
 
 export type DirectorApproval = {
   directorateName: DirectorateName;
@@ -113,3 +113,5 @@ export type ChangeRequest = {
   deadline?: string;
   unit: string;
 };
+
+    

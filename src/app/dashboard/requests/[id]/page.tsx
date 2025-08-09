@@ -155,13 +155,7 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     
     let canApprove = false;
     if (currentUser?.roles.includes('Diretor')) {
-        // This logic handles both old and new directorate names for permission checking
-        const isSalesDirector = currentUser?.jobTitle === 'Diretoria de Vendas' || currentUser?.jobTitle === 'Diretoria de Vendas e Comércio Exterior';
-        if (approval.directorateName === 'Diretoria de Vendas e Comércio Exterior' || approval.directorateName === 'Diretoria de Vendas') {
-            canApprove = isSalesDirector;
-        } else {
-            canApprove = currentUser?.jobTitle === approval.directorateName;
-        }
+        canApprove = currentUser?.jobTitle === approval.directorateName;
     }
 
 
@@ -177,10 +171,7 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     
     const isActionable = approval.status === 'Pendente' && allPreviousStepsApproved && canApprove;
     
-    // Always display the shorter name for consistency in the UI
-    const directorateTitle = (approval.directorateName === 'Diretoria de Vendas e Comércio Exterior' || approval.directorateName === 'Diretoria de Vendas')
-        ? 'Diretoria de Vendas' 
-        : approval.directorateName;
+    const directorateTitle = approval.directorateName;
 
 
     return (
@@ -866,3 +857,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    
