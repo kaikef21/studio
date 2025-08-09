@@ -18,7 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { db } from "@/lib/firebase"
-import { collection, addDoc, getDoc, doc, getDocs, query } from "firebase/firestore"
+import { collection, addDoc, getDoc, doc, getDocs, query, where,getCountFromServer } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
@@ -26,7 +26,7 @@ import type { ChangeRequest, User, Area, DirectorApproval } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group"
-import { DIRECTORATES } from "@/lib/types"
+import { DIRECTORATES, UNIT_ACRONYMS } from "@/lib/types"
 
 
 const formSchema = z.object({
@@ -143,7 +143,15 @@ export function RequestForm() {
           status: "Pendente" as const,
         }));
     
+        // Generate Request Code
+        const unitAcronym = UNIT_ACRONYMS[values.unit] || 'CM';
+        const requestsForUnitQuery = query(collection(db, "changeRequests"), where("unit", "==", values.unit));
+        const snapshot = await getCountFromServer(requestsForUnitQuery);
+        const newRequestNumber = snapshot.data().count + 1;
+        const requestCode = `CM-${unitAcronym}-${String(newRequestNumber).padStart(2, '0')}`;
+
         const newRequestData: Omit<ChangeRequest, "id"> = {
+            requestCode,
             title: values.title,
             justification: values.justification,
             description: {
@@ -159,7 +167,7 @@ export function RequestForm() {
                 user: { name: userData.name, avatarUrl: userData.avatarUrl },
                 action: "Criou a solicitação",
                 date: new Date().toISOString(),
-                comment: "Solicitação criada e enviada para revisão inicial.",
+                comment: `Solicitação ${requestCode} criada e enviada para revisão inicial.`,
             }],
             approvals: {
                 viability: [],
@@ -177,7 +185,7 @@ export function RequestForm() {
         
         toast({
             title: "Solicitação Enviada",
-            description: "Sua solicitação foi enviada para revisão.",
+            description: `Sua solicitação ${requestCode} foi enviada para revisão.`,
         });
     
         router.push(`/dashboard/requests/${docRef.id}`);
@@ -357,5 +365,4 @@ export function RequestForm() {
     </Form>
   )
 }
-
     

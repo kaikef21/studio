@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download, MessageSquare } from "lucide-react";
+import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download, MessageSquare, Hash } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -567,7 +567,7 @@ export default function RequestDetailPage() {
         // Basic Info Table
         autoTable(doc, {
             startY: 50,
-            head: [[{ content: 'Detalhes da Solicitação', colSpan: 2 }]],
+            head: [[{ content: `Detalhes da Solicitação ${request.requestCode || ''}`, colSpan: 2 }]],
             body: [
                 [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
                 [{ content: 'Solicitante', styles: { fontStyle: 'bold' } }, submittedByUser.name],
@@ -670,7 +670,7 @@ export default function RequestDetailPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `relatorio_sc_${sanitizedTitle}.pdf`;
+        a.download = `relatorio_${request.requestCode || sanitizedTitle}.pdf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -727,7 +727,12 @@ export default function RequestDetailPage() {
                         <Input id="title" value={editableRequestData?.title} onChange={(e) => handleInputChange('title', e.target.value)} className="text-2xl h-auto p-0 border-0 shadow-none focus-visible:ring-0" />
                     </div>
                 ) : (
-                    <CardTitle className="text-2xl">{request.title}</CardTitle>
+                    <>
+                        <CardTitle className="text-2xl">{request.title}</CardTitle>
+                        {request.requestCode && (
+                            <CardDescription className="font-mono text-base text-primary pt-1">{request.requestCode}</CardDescription>
+                        )}
+                    </>
                 )}
                 <div className="text-sm text-muted-foreground pt-1">
                   <Badge variant="outline" className="flex items-center gap-2 w-fit">
@@ -858,5 +863,4 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
     

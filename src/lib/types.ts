@@ -36,6 +36,17 @@ export type Unit = {
     name: string;
 }
 
+export const UNIT_ACRONYMS: { [key: string]: string } = {
+    'Morada Nova': 'MNV',
+    'Lagoa da Prata': 'LP',
+    'Patrocinio': 'PTC',
+    'Capela': 'CP',
+    'Pedra': 'PDR',
+    'Nossa Senhora da Glória': 'NSG',
+    'Itapetinga': 'ITP'
+};
+
+
 export type ChangeRequestStatus = 'Aguardando Revisão' | 'Em andamento' | 'Aprovado' | 'Rejeitado' ;
 
 export type ApprovalStatus = 'Pendente' | 'Aprovado' | 'Rejeitado';
@@ -68,7 +79,7 @@ export type AreaApproval = {
 
 export const DIRECTORATES = [
     'Diretoria Industrial',
-    'Diretoria de Vendas',
+    'Diretoria de Vendas e Comércio Exterior',
     'Diretoria de Logística',
     'Diretoria de Marketing'
 ] as const;
@@ -96,6 +107,7 @@ export type ChangeRequestDescription = {
 export type ChangeRequest = {
   id: string;
   title: string;
+  requestCode?: string;
   justification: string;
   description: ChangeRequestDescription;
   submittedById: string;
@@ -113,5 +125,4 @@ export type ChangeRequest = {
   deadline?: string;
   unit: string;
 };
-
     

@@ -96,6 +96,7 @@ const RequestRow = ({ request }: { request: ChangeRequest }) => {
     
     return (
         <TableRow onClick={handleRowClick} className="cursor-pointer">
+            <TableCell className="font-medium">{request.requestCode}</TableCell>
             <TableCell>{request.title}</TableCell>
             <TableCell>{request.unit}</TableCell>
             <TableCell>
@@ -128,6 +129,7 @@ export function RequestsTable({ requests, showPagination = true }: RequestsTable
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Código</TableHead>
               <TableHead>Título</TableHead>
               <TableHead>Unidade</TableHead>
               <TableHead>Status</TableHead>
