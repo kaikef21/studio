@@ -838,7 +838,7 @@ export default function RequestDetailPage() {
       <div className="lg:col-span-1 space-y-6">
         <Card>
           <CardHeader><CardTitle>Detalhes</CardTitle></CardHeader>
-          <CardContent className="space-y-4 text-sm">
+          <CardContent className="space-y-4 text-sm p-6">
              <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><GanttChartSquare className="h-4 w-4" /> Workflow</span><Badge variant={request.workflow === 'Viabilidade Industrial' ? 'outline' : 'default'}>{request.workflow}</Badge></div>
              <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Tipo</span><Badge variant={request.type === 'Permanente' ? 'secondary' : 'destructive'}>{request.type}</Badge></div>
              <div className="flex items-start justify-between"><span className="text-muted-foreground flex items-center gap-2"><Building className="h-4 w-4" /> Unidade</span><span>{request.unit}</span></div>

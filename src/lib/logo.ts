@@ -1,3 +1,3 @@
 // Logo da Alvoar em formato Base64 para ser usada no relatório em PDF.
-// This is a valid 1x1 transparent PNG placeholder to prevent crashing.
-export const alvoarLogoBase64 = `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=`
+// This is a valid SVG placeholder to prevent crashing and provide a visual cue.
+export const alvoarLogoBase64 = `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSIxNSIgdmlld0JveD0iMCAwIDQwIDE1Ij4KICA8cmVjdCB3aWR0aD0iNDAiIGhlaWdodD0iMTUiIGZpbGw9IiMwMDMzNjYiIHN0eWxlPSJzdHJva2Utd2lkdGg6MyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIzIiBmaWxsPSJ3aGl0ZSI+QUxWT0FSPC90ZXh0Pgo8L3N2Zz4=`
