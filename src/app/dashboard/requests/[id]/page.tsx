@@ -566,9 +566,6 @@ export default function RequestDetailPage() {
         doc.setFontSize(16);
         doc.setTextColor(primaryColor);
         doc.text(request.title, margin, 40);
-        doc.setFontSize(10);
-        doc.setTextColor(mutedColor);
-        doc.text(`ID da Solicitação: ${request.id}`, margin, 46);
         
         // AutoTable Styling
         const headStyles = { fillColor: primaryColor, textColor: headerColor, fontStyle: 'bold' };
@@ -577,7 +574,7 @@ export default function RequestDetailPage() {
     
         // Basic Info Table
         autoTable(doc, {
-            startY: 56,
+            startY: 50,
             head: [['Detalhes da Solicitação']],
             body: [
                 [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
@@ -869,5 +866,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
