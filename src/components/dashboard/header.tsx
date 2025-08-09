@@ -61,35 +61,35 @@ export function Header() {
   const { currentUser, isLoading } = useUserContext();
   const { searchQuery, setSearchQuery } = useSearchContext();
   const pathSegments = pathname.split("/").filter(Boolean);
-  const [requestTitle, setRequestTitle] = useState<string | null>(null);
+  const [requestCode, setRequestCode] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchRequestTitle = async () => {
+    const fetchRequestCode = async () => {
       const isRequestDetailPage = pathSegments.length === 3 && pathSegments[0] === 'dashboard' && pathSegments[1] === 'requests';
       if (isRequestDetailPage) {
         const requestId = pathSegments[2];
         try {
           const requestDoc = await getDoc(doc(db, "changeRequests", requestId));
           if (requestDoc.exists()) {
-            setRequestTitle(requestDoc.data().title);
+            setRequestCode(requestDoc.data().requestCode || `ID: ${requestId.substring(0,6)}...`);
           } else {
-             setRequestTitle("Solicitação não encontrada");
+             setRequestCode("Solicitação não encontrada");
           }
         } catch (error) {
-           setRequestTitle("Detalhes da Solicitação");
+           setRequestCode("Detalhes da Solicitação");
         }
       } else {
-        setRequestTitle(null);
+        setRequestCode(null);
       }
     };
-    fetchRequestTitle();
+    fetchRequestCode();
   }, [pathname, pathSegments]);
 
 
   const translateSegment = (segment: string, index: number) => {
     // Check if this segment is a request ID
-    if (index === 2 && pathSegments[1] === 'requests' && requestTitle) {
-      return requestTitle;
+    if (index === 2 && pathSegments[1] === 'requests' && requestCode) {
+      return requestCode;
     }
 
     switch (segment) {
