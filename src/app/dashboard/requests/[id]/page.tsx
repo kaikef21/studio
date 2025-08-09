@@ -573,7 +573,7 @@ export default function RequestDetailPage() {
         // AutoTable Styling
         const headStyles = { fillColor: primaryColor, textColor: headerColor, fontStyle: 'bold' };
         const subheadStyles = { fillColor: '#EFEFEF', textColor: primaryColor, fontStyle: 'bold', fontSize: 11 };
-        const commonStyles = { overflow: 'linebreak', cellPadding: 2 };
+        const commonStyles = { overflow: 'linebreak' as const, cellPadding: 2 };
     
         // Basic Info Table
         autoTable(doc, {
@@ -869,3 +869,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    
