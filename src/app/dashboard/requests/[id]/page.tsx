@@ -488,7 +488,8 @@ export default function RequestDetailPage() {
 
         let requestData = { id: requestDoc.id, ...requestDoc.data() } as ChangeRequest;
 
-        // Ensure approvals object and its keys exist to avoid runtime errors with old data
+        // Ensure approvals object and its keys exist to avoid runtime errors with old data.
+        // This is a robust way to handle backward compatibility.
         if (!requestData.approvals) {
             requestData.approvals = { viability: [], committee: [], directors: [] };
         }
@@ -654,7 +655,6 @@ export default function RequestDetailPage() {
     if(request.approvals.directors && request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
     
     // Footer
-    const finalY = (doc as any).lastAutoTable.finalY || pageHeight - 20;
     const pageCount = (doc as any).internal.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
