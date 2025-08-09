@@ -538,7 +538,6 @@ export default function RequestDetailPage() {
     const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 15;
     const cellPadding = 2;
-    let yPos = 0;
 
     // Colors
     const primaryColor = '#003366'; // Dark Blue
@@ -555,20 +554,16 @@ export default function RequestDetailPage() {
     doc.setFontSize(22);
     doc.setTextColor(primaryColor);
     doc.text('Relatório de Solicitação de Mudança', pageWidth - margin, 20, { align: 'right' });
-    yPos = 40;
-
+    
     // Title Section
     doc.setFillColor(primaryColor);
-    doc.rect(margin, yPos, pageWidth - margin * 2, 1, 'F');
-    yPos += 8;
+    doc.rect(margin, 32, pageWidth - margin * 2, 1, 'F');
     doc.setFontSize(16);
     doc.setTextColor(primaryColor);
-    doc.text(request.title, margin, yPos);
-    yPos += 6;
+    doc.text(request.title, margin, 40);
     doc.setFontSize(10);
     doc.setTextColor(mutedColor);
-    doc.text(`ID da Solicitação: ${request.id}`, margin, yPos);
-    yPos += 10;
+    doc.text(`ID da Solicitação: ${request.id}`, margin, 46);
     
     // AutoTable Styling
     const headStyles = { fillColor: primaryColor, textColor: headerColor, fontStyle: 'bold' };
@@ -576,7 +571,7 @@ export default function RequestDetailPage() {
 
     // Basic Info Table
     autoTable(doc, {
-        startY: yPos,
+        startY: 56,
         head: [['Detalhes da Solicitação']],
         body: [
             [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
@@ -590,23 +585,17 @@ export default function RequestDetailPage() {
         theme: 'grid',
         headStyles: headStyles,
         columnStyles: { 0: { cellWidth: 40 } },
-        didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
     });
-    yPos = (doc as any).lastAutoTable.finalY + 10;
 
     // Description Sections
     const addDescriptionSection = (title: string, content: string) => {
-        if (yPos > pageHeight - 40) { doc.addPage(); yPos = margin; }
         autoTable(doc, {
-            startY: yPos,
             head: [[title]],
             body: [[content]],
             theme: 'grid',
             headStyles: subheadStyles,
             bodyStyles: { textColor: textColor, cellPadding: cellPadding },
-            didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
         });
-        yPos = (doc as any).lastAutoTable.finalY + 10;
     }
     
     addDescriptionSection("Justificativa da Mudança", request.justification);
@@ -631,7 +620,6 @@ export default function RequestDetailPage() {
     // Approvals Tables
     const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
         if(!approvals || approvals.length === 0) return;
-        if (yPos > pageHeight - 60) { doc.addPage(); yPos = margin; }
         
         const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
         const body = approvals.map(app => {
@@ -647,23 +635,18 @@ export default function RequestDetailPage() {
         });
 
         autoTable(doc, {
-            startY: yPos,
             head: [[title]],
             headStyles: subheadStyles,
-            didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
         });
         
         autoTable(doc, {
-            startY: (doc as any).lastAutoTable.finalY,
             head: head,
             body: body,
             theme: 'grid',
             headStyles: { fillColor: secondaryColor, textColor: headerColor, fontSize: 9 },
             bodyStyles: { fontSize: 8, cellPadding: cellPadding },
             columnStyles: { 4: { cellWidth: 70 } },
-            didDrawPage: (data) => { yPos = data.cursor?.y || 0; }
         });
-        yPos = (doc as any).lastAutoTable.finalY + 10;
     };
 
     if(viabilityApprovalsForReport.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovalsForReport);
@@ -671,6 +654,7 @@ export default function RequestDetailPage() {
     if(request.approvals.directors && request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
     
     // Footer
+    const finalY = (doc as any).lastAutoTable.finalY || pageHeight - 20;
     const pageCount = (doc as any).internal.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
@@ -859,3 +843,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
+    
