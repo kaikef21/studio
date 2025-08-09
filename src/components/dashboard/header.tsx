@@ -35,15 +35,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useUserContext } from "@/context/user-context";
-import { auth } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Skeleton } from "../ui/skeleton";
 import { ThemeToggle } from "./theme-toggle";
 import { useSearchContext } from "@/context/search-context";
 import { Notifications } from "./notifications";
+import { doc, getDoc } from "firebase/firestore";
 
 
 const navItems = [
@@ -60,8 +61,37 @@ export function Header() {
   const { currentUser, isLoading } = useUserContext();
   const { searchQuery, setSearchQuery } = useSearchContext();
   const pathSegments = pathname.split("/").filter(Boolean);
+  const [requestTitle, setRequestTitle] = useState<string | null>(null);
 
-  const translateSegment = (segment: string) => {
+  useEffect(() => {
+    const fetchRequestTitle = async () => {
+      const isRequestDetailPage = pathSegments.length === 3 && pathSegments[0] === 'dashboard' && pathSegments[1] === 'requests';
+      if (isRequestDetailPage) {
+        const requestId = pathSegments[2];
+        try {
+          const requestDoc = await getDoc(doc(db, "changeRequests", requestId));
+          if (requestDoc.exists()) {
+            setRequestTitle(requestDoc.data().title);
+          } else {
+             setRequestTitle("Solicitação não encontrada");
+          }
+        } catch (error) {
+           setRequestTitle("Detalhes da Solicitação");
+        }
+      } else {
+        setRequestTitle(null);
+      }
+    };
+    fetchRequestTitle();
+  }, [pathname, pathSegments]);
+
+
+  const translateSegment = (segment: string, index: number) => {
+    // Check if this segment is a request ID
+    if (index === 2 && pathSegments[1] === 'requests' && requestTitle) {
+      return requestTitle;
+    }
+
     switch (segment) {
       case 'requests':
         return 'solicitações';
@@ -78,7 +108,8 @@ export function Header() {
       case 'reports':
           return 'relatórios';
       default:
-        return segment;
+        // Return a loading state or the segment itself if title is not ready
+        return index === 2 && pathSegments[1] === 'requests' ? "Carregando..." : segment;
     }
   };
 
@@ -124,22 +155,29 @@ export function Header() {
               <Link href="/dashboard">Dashboard</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
-          {pathSegments.slice(1).map((segment, index) => (
-            <React.Fragment key={segment}>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                {index === pathSegments.length - 2 ? (
-                  <BreadcrumbPage className="capitalize">{translateSegment(segment)}</BreadcrumbPage>
-                ) : (
-                  <BreadcrumbLink asChild>
-                    <Link href={`/${pathSegments.slice(0, index + 2).join("/")}`} className="capitalize">
-                      {segment.startsWith('CM-') ? segment : translateSegment(segment).replace('-', ' ')}
-                    </Link>
-                  </BreadcrumbLink>
-                )}
-              </BreadcrumbItem>
-            </React.Fragment>
-          ))}
+          {pathSegments.slice(1).map((segment, index) => {
+            const isLast = index === pathSegments.length - 2;
+            const translatedSegment = translateSegment(segment, index + 1);
+
+            return (
+              <React.Fragment key={segment}>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  {isLast ? (
+                    <BreadcrumbPage className="capitalize max-w-48 truncate md:max-w-md">
+                      {translatedSegment}
+                    </BreadcrumbPage>
+                  ) : (
+                    <BreadcrumbLink asChild>
+                      <Link href={`/${pathSegments.slice(0, index + 2).join("/")}`} className="capitalize">
+                         {translatedSegment}
+                      </Link>
+                    </BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+              </React.Fragment>
+            )
+          })}
         </BreadcrumbList>
       </Breadcrumb>
       
