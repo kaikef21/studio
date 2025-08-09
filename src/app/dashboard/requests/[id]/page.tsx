@@ -154,8 +154,9 @@ function DirectorApprovalCard({ approval, onUpdate, allPreviousStepsApproved }: 
     const [isSubmitting, setIsSubmitting] = useState(false);
     
     let canApprove = false;
-    if (currentUser?.roles.includes('Diretor')) {
-        canApprove = currentUser?.jobTitle === approval.directorateName;
+    // A user can approve if they have the 'Diretor' role AND their job title matches the directorate name for this card.
+    if (currentUser?.roles.includes('Diretor') && currentUser?.jobTitle === approval.directorateName) {
+        canApprove = true;
     }
 
 

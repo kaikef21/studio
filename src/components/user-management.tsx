@@ -12,10 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, PlusCircle } from "lucide-react";
-import type { User, UserRole, Area } from "@/lib/types";
+import type { User, UserRole, Area, DirectorateName } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { DIRECTORATES } from "@/lib/types";
 
 const userRoles: UserRole[] = ['SGI/Admin', 'Diretor', 'Solicitante'];
 
@@ -41,6 +42,8 @@ export function UserManagement() {
     const [newUserAreaId, setNewUserAreaId] = useState("");
     const [newUserUnit, setNewUserUnit] = useState("");
     const [newUserRoles, setNewUserRoles] = useState<UserRole[]>(['Solicitante']);
+    const [newUserJobTitle, setNewUserJobTitle] = useState("");
+
 
     const fetchData = useCallback(async () => {
         setIsLoading(true);
@@ -81,6 +84,7 @@ export function UserManagement() {
         setNewUserAreaId("");
         setNewUserUnit("");
         setNewUserRoles(['Solicitante']);
+        setNewUserJobTitle("");
     };
     
     const handleAddUser = async () => {
@@ -90,6 +94,10 @@ export function UserManagement() {
         }
         if (newUserPassword.length < 6) {
              toast({ variant: "destructive", title: "Senha Fraca", description: "A senha deve ter pelo menos 6 caracteres." });
+            return;
+        }
+        if (newUserRoles.includes('Diretor') && !newUserJobTitle) {
+            toast({ variant: "destructive", title: "Cargo Obrigatório", description: "O cargo é obrigatório para diretores." });
             return;
         }
 
@@ -106,6 +114,7 @@ export function UserManagement() {
                 avatarUrl: `https://placehold.co/100x100.png?text=${newUserName.trim().charAt(0)}`,
                 roles: newUserRoles,
                 unit: newUserUnit,
+                jobTitle: newUserJobTitle,
                 createdAt: new Date().toISOString(),
                 activityHistory: [{ activity: 'Conta criada', timestamp: new Date().toISOString() }],
                 ...(newUserAreaId && newUserAreaId !== 'none' && { areaId: newUserAreaId }),
@@ -135,7 +144,17 @@ export function UserManagement() {
     
     const handleRoleChange = (role: UserRole) => {
         if (role === 'Solicitante') return;
-        setNewUserRoles(prev => prev.includes(role) ? prev.filter(r => r !== role) : [...prev, role]);
+        
+        const updatedRoles = newUserRoles.includes(role) 
+            ? newUserRoles.filter(r => r !== role) 
+            : [...newUserRoles, role];
+
+        setNewUserRoles(updatedRoles);
+        
+        // If 'Diretor' is not a role anymore, clear the job title
+        if (!updatedRoles.includes('Diretor')) {
+            setNewUserJobTitle("");
+        }
     }
 
     const getAreaName = (areaId?: string) => {
@@ -144,6 +163,8 @@ export function UserManagement() {
         if (!area) return <Badge variant="destructive">Desconhecida</Badge>;
         return <Badge variant={area.type === 'Viabilidade Industrial' ? 'secondary' : 'default'}>{area.name}</Badge>;
     }
+
+    const isDirector = newUserRoles.includes('Diretor');
 
     return (
         <Card>
@@ -182,6 +203,17 @@ export function UserManagement() {
                                          ))}
                                     </div>
                                 </div>
+                                {isDirector && (
+                                     <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="jobTitle" className="text-right">Cargo</Label>
+                                        <Select onValueChange={setNewUserJobTitle} value={newUserJobTitle} disabled={isCreatingUser}>
+                                            <SelectTrigger className="col-span-3"><SelectValue placeholder="Selecione a diretoria" /></SelectTrigger>
+                                            <SelectContent>
+                                                {DIRECTORATES.map((directorate) => <SelectItem key={directorate} value={directorate}>{directorate}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
                                  <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="unit" className="text-right">Sede</Label>
                                     <Select onValueChange={setNewUserUnit} value={newUserUnit} disabled={isCreatingUser}>
@@ -224,6 +256,7 @@ export function UserManagement() {
                                 <TableRow>
                                     <TableHead>Nome</TableHead>
                                     <TableHead>Email</TableHead>
+                                     <TableHead>Cargo/Diretoria</TableHead>
                                     <TableHead>Sede</TableHead>
                                     <TableHead>Área</TableHead>
                                     <TableHead>Perfis</TableHead>
@@ -234,6 +267,7 @@ export function UserManagement() {
                                     <TableRow key={user.id}>
                                         <TableCell className="font-medium">{user.name}</TableCell>
                                         <TableCell>{user.email}</TableCell>
+                                        <TableCell>{user.jobTitle || 'N/A'}</TableCell>
                                         <TableCell>{user.unit || 'N/A'}</TableCell>
                                         <TableCell>{getAreaName(user.areaId)}</TableCell>
                                         <TableCell>
