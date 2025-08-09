@@ -94,6 +94,17 @@ export type ChangeRequestDescription = {
   objective: string;
 }
 
+export type RequestComment = {
+    id: string;
+    userId: string;
+    user: {
+        name: string;
+        avatarUrl: string;
+    };
+    message: string;
+    date: string; // ISO 8601 string
+};
+
 export type ChangeRequest = {
   id: string;
   title: string;
@@ -111,6 +122,7 @@ export type ChangeRequest = {
     committee: AreaApproval[];
     directors: DirectorApproval[];
   };
+  comments?: RequestComment[];
   type: 'Permanente' | 'Temporária';
   deadline?: string;
   unit: string;

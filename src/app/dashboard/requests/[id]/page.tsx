@@ -18,7 +18,7 @@ import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, Aler
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
-import type { ChangeRequest, ChangeRequestStatus, Area, AreaApproval, ApprovalStatus, User, DirectorApproval, DirectorateName } from "@/lib/types";
+import type { ChangeRequest, ChangeRequestStatus, Area, AreaApproval, ApprovalStatus, User, DirectorApproval, DirectorateName, RequestComment } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -30,6 +30,8 @@ import { db } from "@/lib/firebase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { alvoarLogoBase64 } from "@/lib/logo";
+import { RequestComments } from "@/components/requests/request-comments";
+import { v4 as uuidv4 } from 'uuid';
 
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
@@ -523,6 +525,34 @@ export default function RequestDetailPage() {
   const handleUpdateRequest = (updatedRequest: ChangeRequest) => {
       setRequest(updatedRequest);
   }
+
+  const handleAddComment = async (comment: string) => {
+      if (!request || !currentUser) return;
+      
+      const newComment: RequestComment = {
+          id: uuidv4(),
+          userId: currentUser.id,
+          user: {
+              name: currentUser.name,
+              avatarUrl: currentUser.avatarUrl
+          },
+          message: comment,
+          date: new Date().toISOString()
+      };
+
+      try {
+          const requestDocRef = doc(db, "changeRequests", request.id);
+          await updateDoc(requestDocRef, {
+              comments: arrayUnion(newComment)
+          });
+          
+          setRequest(prev => prev ? ({ ...prev, comments: [...(prev.comments || []), newComment] }) : null);
+
+      } catch (error) {
+           console.error("Erro ao adicionar comentário:", error);
+          toast({ variant: "destructive", title: "Erro", description: "Não foi possível adicionar seu comentário." });
+      }
+  }
   
   const handleDownloadReport = async () => {
     if (!request || !submittedByUser) return;
@@ -586,7 +616,7 @@ export default function RequestDetailPage() {
         // Description Sections
         const addDescriptionSection = (title: string, content: string) => {
             autoTable(doc, {
-                head: [[title]],
+                head: [[{ content: title, colSpan: 2 }]],
                 body: [[content]],
                 theme: 'grid',
                 headStyles: subheadStyles,
@@ -792,6 +822,11 @@ export default function RequestDetailPage() {
           )}
         </Card>
         
+        <RequestComments
+            comments={request.comments || []}
+            onAddComment={handleAddComment}
+        />
+
         <AdminInitialReviewCard request={request} onUpdateRequest={handleUpdateRequest} />
 
         <div className="space-y-6">

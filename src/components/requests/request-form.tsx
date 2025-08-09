@@ -171,6 +171,7 @@ export function RequestForm() {
                 committee: [],
                 directors: initialDirectorApprovals,
             },
+            comments: [],
             workflow: values.workflow,
             impactedAreaIds: values.impactedAreaIds,
             type: values.type,
