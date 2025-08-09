@@ -148,7 +148,7 @@ export function RequestForm() {
         const requestsForUnitQuery = query(collection(db, "changeRequests"), where("unit", "==", values.unit));
         const snapshot = await getCountFromServer(requestsForUnitQuery);
         const newRequestNumber = snapshot.data().count + 1;
-        const requestCode = `CM-${unitAcronym}-${String(newRequestNumber).padStart(2, '0')}`;
+        const requestCode = `CM-${unitAcronym}-${String(newRequestNumber).padStart(4, '0')}`;
 
         const newRequestData: Omit<ChangeRequest, "id"> = {
             requestCode,
@@ -365,4 +365,6 @@ export function RequestForm() {
     </Form>
   )
 }
+    
+
     

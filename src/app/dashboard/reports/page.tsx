@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { ChangeRequest, Unit } from '@/lib/types';
+import type { ChangeRequest, Unit, RequestEvent } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, TrendingUp, Clock, Type, BarChart } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -15,7 +15,7 @@ import { RequestsByTypeChart } from '@/components/dashboard/requests-by-type-cha
 import { StatCard } from '@/components/dashboard/stat-card';
 import { differenceInDays } from 'date-fns';
 
-const getDateFromRequest = (dateValue: ChangeRequest['submittedDate'] | string): Date | null => {
+const getDateFromRequest = (dateValue: ChangeRequest['submittedDate'] | RequestEvent['date']): Date | null => {
     if (!dateValue) return null;
     if (typeof dateValue === 'string') {
         const d = new Date(dateValue);
@@ -146,3 +146,5 @@ export default function ReportsPage() {
         </div>
     );
 }
+
+    
