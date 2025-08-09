@@ -267,6 +267,7 @@ export default function RequestDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editableRequestData, setEditableRequestData] = useState<EditableRequestData | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const getSubmittedDate = () => {
     if (!request?.submittedDate) return 'N/A';
@@ -531,141 +532,166 @@ export default function RequestDetailPage() {
       setRequest(updatedRequest);
   }
   
-  const handleDownloadReport = () => {
+  const handleDownloadReport = async () => {
     if (!request || !submittedByUser) return;
-
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 15;
-    const cellPadding = 2;
-
-    // Colors
-    const primaryColor = '#003366'; // Dark Blue
-    const secondaryColor = '#00AEEF'; // Cyan
-    const textColor = '#333333';
-    const mutedColor = '#777777';
-    const headerColor = '#FFFFFF';
-
-    // Fonts
-    doc.setFont('helvetica');
-
-    // Header
-    doc.addImage(alvoarLogoBase64, 'PNG', margin, 10, 40, 15);
-    doc.setFontSize(22);
-    doc.setTextColor(primaryColor);
-    doc.text('Relatório de Solicitação de Mudança', pageWidth - margin, 20, { align: 'right' });
     
-    // Title Section
-    doc.setFillColor(primaryColor);
-    doc.rect(margin, 32, pageWidth - margin * 2, 1, 'F');
-    doc.setFontSize(16);
-    doc.setTextColor(primaryColor);
-    doc.text(request.title, margin, 40);
-    doc.setFontSize(10);
-    doc.setTextColor(mutedColor);
-    doc.text(`ID da Solicitação: ${request.id}`, margin, 46);
+    setIsGeneratingPdf(true);
+    // Allow the UI to update with the loading state before starting heavy work
+    await new Promise(resolve => requestAnimationFrame(resolve));
+
+    try {
+        const doc = new jsPDF({ compress: true, putOnlyUsedFonts: true });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 15;
     
-    // AutoTable Styling
-    const headStyles = { fillColor: primaryColor, textColor: headerColor, fontStyle: 'bold' };
-    const subheadStyles = { fillColor: '#EFEFEF', textColor: primaryColor, fontStyle: 'bold', fontSize: 11 };
-
-    // Basic Info Table
-    autoTable(doc, {
-        startY: 56,
-        head: [['Detalhes da Solicitação']],
-        body: [
-            [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
-            [{ content: 'Solicitante', styles: { fontStyle: 'bold' } }, submittedByUser.name],
-            [{ content: 'Email', styles: { fontStyle: 'bold' } }, submittedByUser.email],
-            [{ content: 'Data de Envio', styles: { fontStyle: 'bold' } }, getSubmittedDate()],
-            [{ content: 'Workflow', styles: { fontStyle: 'bold' } }, request.workflow],
-            [{ content: 'Tipo', styles: { fontStyle: 'bold' } }, request.type],
-            [{ content: 'Unidade', styles: { fontStyle: 'bold' } }, request.unit],
-        ],
-        theme: 'grid',
-        headStyles: headStyles,
-        columnStyles: { 0: { cellWidth: 40 } },
-    });
-
-    // Description Sections
-    const addDescriptionSection = (title: string, content: string) => {
-        autoTable(doc, {
-            head: [[title]],
-            body: [[content]],
-            theme: 'grid',
-            headStyles: subheadStyles,
-            bodyStyles: { textColor: textColor, cellPadding: cellPadding },
-        });
-    }
+        // Colors
+        const primaryColor = '#003366'; // Dark Blue
+        const secondaryColor = '#00AEEF'; // Cyan
+        const textColor = '#333333';
+        const mutedColor = '#777777';
+        const headerColor = '#FFFFFF';
     
-    addDescriptionSection("Justificativa da Mudança", request.justification);
-    addDescriptionSection("Situação Atual", request.description.currentSituation);
-    addDescriptionSection("Mudança Proposta", request.description.proposedChange);
-    addDescriptionSection("Objetivo e Benefícios Esperados", request.description.objective);
-
-    const getApprovalsForAreaTypeReport = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
-        const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
-        return impactedAreasDetails
-          .filter(area => area.type === type)
-          .map(area => {
-            const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
-            const existing = (request.approvals[approvalType] || []).find(app => app.areaId === area.id);
-            return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
-          });
-    }
-
-    const viabilityApprovalsForReport = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaTypeReport('Viabilidade Industrial') : [];
-    const committeeApprovalsForReport = getApprovalsForAreaTypeReport('Comitê de Mudanças');
-
-    // Approvals Tables
-    const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
-        if(!approvals || approvals.length === 0) return;
+        // Fonts
+        doc.setFont('helvetica');
+    
+        // Header
+        doc.addImage(alvoarLogoBase64, 'PNG', margin, 10, 40, 15);
+        doc.setFontSize(22);
+        doc.setTextColor(primaryColor);
+        doc.text('Relatório de Solicitação de Mudança', pageWidth - margin, 20, { align: 'right' });
         
-        const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
-        const body = approvals.map(app => {
-            let name = (app as AreaApproval).areaName || (app as DirectorApproval).directorateName;
-            if (name === 'Diretoria de Vendas e Comércio Exterior') name = 'Diretoria de Vendas';
-            return [
-                { content: name, styles: { cellWidth: 35 } },
-                { content: app.status, styles: { cellWidth: 20 } },
-                { content: app.user?.name || '-', styles: { cellWidth: 35 } },
-                { content: app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-', styles: { cellWidth: 20 } },
-                { content: app.comment || '-', styles: { cellWidth: 'auto'} },
-            ];
-        });
-
-        autoTable(doc, {
-            head: [[title]],
-            headStyles: subheadStyles,
-        });
-        
-        autoTable(doc, {
-            head: head,
-            body: body,
-            theme: 'grid',
-            headStyles: { fillColor: secondaryColor, textColor: headerColor, fontSize: 9 },
-            bodyStyles: { fontSize: 8, cellPadding: cellPadding },
-            columnStyles: { 4: { cellWidth: 70 } },
-        });
-    };
-
-    if(viabilityApprovalsForReport.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovalsForReport);
-    if(committeeApprovalsForReport.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovalsForReport);
-    if(request.approvals.directors && request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
-    
-    // Footer
-    const pageCount = (doc as any).internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFontSize(8);
+        // Title Section
+        doc.setFillColor(primaryColor);
+        doc.rect(margin, 32, pageWidth - margin * 2, 1, 'F');
+        doc.setFontSize(16);
+        doc.setTextColor(primaryColor);
+        doc.text(request.title, margin, 40);
+        doc.setFontSize(10);
         doc.setTextColor(mutedColor);
-        doc.text(`Página ${i} de ${pageCount}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
-        doc.text(`Relatório gerado em: ${new Date().toLocaleString('pt-BR')}`, margin, pageHeight - 10);
-    }
+        doc.text(`ID da Solicitação: ${request.id}`, margin, 46);
+        
+        // AutoTable Styling
+        const headStyles = { fillColor: primaryColor, textColor: headerColor, fontStyle: 'bold' };
+        const subheadStyles = { fillColor: '#EFEFEF', textColor: primaryColor, fontStyle: 'bold', fontSize: 11 };
+        const commonStyles = { overflow: 'linebreak', cellPadding: 2 };
     
-    const sanitizedTitle = request.title.replace(/[\W_]+/g, "_").toLowerCase();
-    doc.save(`relatorio_sc_${sanitizedTitle}.pdf`);
+        // Basic Info Table
+        autoTable(doc, {
+            startY: 56,
+            head: [['Detalhes da Solicitação']],
+            body: [
+                [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
+                [{ content: 'Solicitante', styles: { fontStyle: 'bold' } }, submittedByUser.name],
+                [{ content: 'Email', styles: { fontStyle: 'bold' } }, submittedByUser.email],
+                [{ content: 'Data de Envio', styles: { fontStyle: 'bold' } }, getSubmittedDate()],
+                [{ content: 'Workflow', styles: { fontStyle: 'bold' } }, request.workflow],
+                [{ content: 'Tipo', styles: { fontStyle: 'bold' } }, request.type],
+                [{ content: 'Unidade', styles: { fontStyle: 'bold' } }, request.unit],
+            ],
+            theme: 'grid',
+            headStyles: headStyles,
+            columnStyles: { 0: { cellWidth: 40 } },
+            styles: commonStyles,
+        });
+    
+        // Description Sections
+        const addDescriptionSection = (title: string, content: string) => {
+            autoTable(doc, {
+                head: [[title]],
+                body: [[content]],
+                theme: 'grid',
+                headStyles: subheadStyles,
+                bodyStyles: { textColor: textColor },
+                styles: commonStyles,
+            });
+        }
+        
+        addDescriptionSection("Justificativa da Mudança", request.justification);
+        addDescriptionSection("Situação Atual", request.description.currentSituation);
+        addDescriptionSection("Mudança Proposta", request.description.proposedChange);
+        addDescriptionSection("Objetivo e Benefícios Esperados", request.description.objective);
+    
+        const getApprovalsForAreaTypeReport = (type: 'Viabilidade Industrial' | 'Comitê de Mudanças') => {
+            const impactedAreasDetails = request.impactedAreaIds.map(id => areas.find(a => a.id === id)).filter(Boolean) as Area[];
+            return impactedAreasDetails
+              .filter(area => area.type === type)
+              .map(area => {
+                const approvalType = type === 'Viabilidade Industrial' ? 'viability' : 'committee';
+                const existing = (request.approvals[approvalType] || []).find(app => app.areaId === area.id);
+                return existing || { areaId: area.id, areaName: area.name, status: 'Pendente' };
+              });
+        }
+    
+        const viabilityApprovalsForReport = request.workflow === 'Viabilidade Industrial' ? getApprovalsForAreaTypeReport('Viabilidade Industrial') : [];
+        const committeeApprovalsForReport = getApprovalsForAreaTypeReport('Comitê de Mudanças');
+    
+        // Approvals Tables
+        const generateApprovalTable = (title: string, approvals: (AreaApproval | DirectorApproval)[]) => {
+            if(!approvals || approvals.length === 0) return;
+            
+            const head = [['Área/Diretoria', 'Status', 'Avaliador', 'Data', 'Comentário']];
+            const body = approvals.map(app => {
+                let name = (app as AreaApproval).areaName || (app as DirectorApproval).directorateName;
+                if (name === 'Diretoria de Vendas e Comércio Exterior') name = 'Diretoria de Vendas';
+                return [
+                    name,
+                    app.status,
+                    app.user?.name || '-',
+                    app.date ? new Date(app.date).toLocaleDateString('pt-BR') : '-',
+                    app.comment || '-',
+                ];
+            });
+    
+            autoTable(doc, {
+                head: [[title]],
+                headStyles: subheadStyles,
+                styles: commonStyles,
+            });
+            
+            autoTable(doc, {
+                head: head,
+                body: body,
+                theme: 'grid',
+                headStyles: { fillColor: secondaryColor, textColor: headerColor, fontSize: 9 },
+                bodyStyles: { fontSize: 8 },
+                columnStyles: { 4: { cellWidth: 70 } },
+                styles: commonStyles,
+            });
+        };
+    
+        if(viabilityApprovalsForReport.length > 0) generateApprovalTable('Aprovações de Viabilidade Industrial', viabilityApprovalsForReport);
+        if(committeeApprovalsForReport.length > 0) generateApprovalTable('Aprovações do Comitê de Mudanças', committeeApprovalsForReport);
+        if(request.approvals.directors && request.approvals.directors.length > 0) generateApprovalTable('Aprovações das Diretorias', request.approvals.directors);
+        
+        // Footer (simplified)
+        const finalY = (doc as any).lastAutoTable.finalY || doc.internal.pageSize.getHeight() - 20;
+        const pageCount = (doc as any).internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFontSize(8);
+            doc.setTextColor(mutedColor);
+            doc.text(`Página ${i} de ${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, { align: 'center' });
+            doc.text(`Relatório gerado em: ${new Date().toLocaleString('pt-BR')}`, margin, doc.internal.pageSize.getHeight() - 10);
+        }
+        
+        const sanitizedTitle = request.title.replace(/[\W_]+/g, "_").toLowerCase();
+        
+        // Use blob for smoother download
+        const blob = doc.output('blob');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `relatorio_sc_${sanitizedTitle}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch(error) {
+        console.error("Erro ao gerar PDF:", error);
+        toast({ variant: "destructive", title: "Erro ao gerar PDF", description: "Ocorreu um erro inesperado ao criar o relatório."})
+    } finally {
+        setIsGeneratingPdf(false);
+    }
   };
 
   if (isLoading || !request || !submittedByUser || (isEditing && !editableRequestData)) {
@@ -827,9 +853,9 @@ export default function RequestDetailPage() {
           </CardContent>
            {(request.status === 'Aprovado' || request.status === 'Rejeitado') && (
             <CardFooter>
-                 <Button onClick={handleDownloadReport} className="w-full">
-                    <Download className="mr-2 h-4 w-4" />
-                    Baixar Relatório em PDF
+                 <Button onClick={handleDownloadReport} className="w-full" disabled={isGeneratingPdf}>
+                    {isGeneratingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                    {isGeneratingPdf ? 'Gerando...' : 'Baixar Relatório em PDF'}
                 </Button>
             </CardFooter>
            )}
@@ -843,5 +869,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
