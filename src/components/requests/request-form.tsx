@@ -22,11 +22,11 @@ import { collection, addDoc, getDoc, doc, getDocs, query, where,getCountFromServ
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
-import type { ChangeRequest, User, Area, DirectorApproval } from "@/lib/types"
+import type { ChangeRequest, User, Area, DirectorApproval, Unit } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group"
-import { DIRECTORATES, UNIT_ACRONYMS } from "@/lib/types"
+import { DIRECTORATES } from "@/lib/types"
 
 
 const formSchema = z.object({
@@ -45,10 +45,6 @@ const formSchema = z.object({
   impactedAreaIds: z.array(z.string()),
 })
 
-interface Unit {
-    id: string;
-    name: string;
-}
 
 export function RequestForm() {
   const { toast } = useToast()
@@ -72,7 +68,7 @@ export function RequestForm() {
         ]);
 
         const areasList = areasSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Area));
-        const unitsList = unitsSnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
+        const unitsList = unitsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Unit));
         
         setAllAreas(areasList);
         setUnits(unitsList);
@@ -144,7 +140,8 @@ export function RequestForm() {
         }));
     
         // Generate Request Code
-        const unitAcronym = UNIT_ACRONYMS[values.unit] || 'CM';
+        const selectedUnit = units.find(u => u.name === values.unit);
+        const unitAcronym = selectedUnit ? selectedUnit.acronym : 'CM';
         const requestsForUnitQuery = query(collection(db, "changeRequests"), where("unit", "==", values.unit));
         const snapshot = await getCountFromServer(requestsForUnitQuery);
         const newRequestNumber = snapshot.data().count + 1;

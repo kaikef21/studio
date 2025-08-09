@@ -13,11 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PlusCircle, Pencil, Trash2, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import type { Unit } from "@/lib/types";
 
-interface Unit {
-    id: string;
-    name: string;
-}
 
 export function UnitManagement() {
     const [units, setUnits] = useState<Unit[]>([]);
@@ -34,7 +31,7 @@ export function UnitManagement() {
             const unitsCollection = collection(db, "units");
             const q = query(unitsCollection);
             const querySnapshot = await getDocs(q);
-            const unitsList = querySnapshot.docs.map(doc => ({ id: doc.id, name: doc.data().name } as Unit));
+            const unitsList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Unit));
             setUnits(unitsList);
         } catch (error) {
             console.error("Erro ao buscar unidades: ", error);
@@ -52,16 +49,20 @@ export function UnitManagement() {
         event.preventDefault();
         const form = event.currentTarget as HTMLFormElement;
         const newUnitName = (form.elements.namedItem('name') as HTMLInputElement).value;
+        const newUnitAcronym = (form.elements.namedItem('acronym') as HTMLInputElement).value;
 
-        if (!newUnitName.trim()) {
-            toast({ variant: "destructive", title: "Campo obrigatório", description: "O nome da unidade é necessário." });
+        if (!newUnitName.trim() || !newUnitAcronym.trim()) {
+            toast({ variant: "destructive", title: "Campos obrigatórios", description: "O nome e a sigla da unidade são necessários." });
             return;
         }
 
         setIsSubmitting(true);
         try {
-            const docRef = await addDoc(collection(db, "units"), { name: newUnitName.trim() });
-            setUnits(prev => [...prev, { id: docRef.id, name: newUnitName.trim() }]);
+            const docRef = await addDoc(collection(db, "units"), { 
+                name: newUnitName.trim(),
+                acronym: newUnitAcronym.trim().toUpperCase()
+            });
+            setUnits(prev => [...prev, { id: docRef.id, name: newUnitName.trim(), acronym: newUnitAcronym.trim().toUpperCase() }]);
             toast({ title: "Sucesso", description: "Unidade adicionada." });
             setIsAddDialogOpen(false);
         } catch (error) {
@@ -83,12 +84,16 @@ export function UnitManagement() {
         
         const form = event.currentTarget as HTMLFormElement;
         const updatedUnitName = (form.elements.namedItem('name') as HTMLInputElement).value;
+        const updatedUnitAcronym = (form.elements.namedItem('acronym') as HTMLInputElement).value;
         
         setIsSubmitting(true);
         try {
             const unitDocRef = doc(db, "units", editingUnit.id);
-            await updateDoc(unitDocRef, { name: updatedUnitName });
-            setUnits(units.map(u => u.id === editingUnit.id ? { ...u, name: updatedUnitName } : u));
+            await updateDoc(unitDocRef, { 
+                name: updatedUnitName,
+                acronym: updatedUnitAcronym.trim().toUpperCase()
+            });
+            setUnits(units.map(u => u.id === editingUnit.id ? { ...u, name: updatedUnitName, acronym: updatedUnitAcronym.trim().toUpperCase() } : u));
             toast({ title: "Sucesso", description: "Unidade atualizada." });
             setIsEditDialogOpen(false);
             setEditingUnit(null);
@@ -135,6 +140,10 @@ export function UnitManagement() {
                                         <Label htmlFor="name" className="text-right">Nome</Label>
                                         <Input id="name" name="name" className="col-span-3" placeholder="ex: Alvoar São Paulo" required />
                                     </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="acronym" className="text-right">Sigla</Label>
+                                        <Input id="acronym" name="acronym" className="col-span-3" placeholder="ex: SP" required />
+                                    </div>
                                 </div>
                                 <DialogFooter>
                                     <Button type="submit" disabled={isSubmitting}>
@@ -158,6 +167,7 @@ export function UnitManagement() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Nome da Unidade</TableHead>
+                                    <TableHead>Sigla</TableHead>
                                     <TableHead className="w-[100px] text-right">Ações</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -165,6 +175,7 @@ export function UnitManagement() {
                                 {units.map((unit) => (
                                     <TableRow key={unit.id}>
                                         <TableCell className="font-medium">{unit.name}</TableCell>
+                                        <TableCell>{unit.acronym}</TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-2">
                                                 <Button variant="outline" size="icon" onClick={() => handleEditClick(unit)}>
@@ -209,6 +220,16 @@ export function UnitManagement() {
                                         id="edit-name"
                                         name="name"
                                         defaultValue={editingUnit?.name || ''}
+                                        className="col-span-3"
+                                        required
+                                    />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="edit-acronym" className="text-right">Sigla</Label>
+                                    <Input
+                                        id="edit-acronym"
+                                        name="acronym"
+                                        defaultValue={editingUnit?.acronym || ''}
                                         className="col-span-3"
                                         required
                                     />

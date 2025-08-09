@@ -34,18 +34,8 @@ export type Area = {
 export type Unit = {
     id: string;
     name: string;
+    acronym: string;
 }
-
-export const UNIT_ACRONYMS: { [key: string]: string } = {
-    'Morada Nova': 'MNV',
-    'Lagoa da Prata': 'LP',
-    'Patrocinio': 'PTC',
-    'Capela': 'CP',
-    'Pedra': 'PDR',
-    'Nossa Senhora da Glória': 'NSG',
-    'Itapetinga': 'ITP'
-};
-
 
 export type ChangeRequestStatus = 'Aguardando Revisão' | 'Em andamento' | 'Aprovado' | 'Rejeitado' ;
 
