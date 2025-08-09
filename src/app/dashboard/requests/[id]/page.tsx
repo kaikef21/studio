@@ -555,7 +555,7 @@ export default function RequestDetailPage() {
         doc.setFont('helvetica');
     
         // Header
-        doc.addImage(alvoarLogoBase64, 'PNG', margin, 10, 40, 15);
+        doc.addImage(alvoarLogoBase64, 'JPG', margin, 10, 40, 15);
         doc.setFontSize(22);
         doc.setTextColor(primaryColor);
         doc.text('Relatório de Solicitação de Mudança', pageWidth - margin, 20, { align: 'right' });
@@ -869,5 +869,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
