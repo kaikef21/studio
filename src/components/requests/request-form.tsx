@@ -22,7 +22,7 @@ import { collection, addDoc, getDoc, doc, getDocs, query } from "firebase/firest
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
-import type { ChangeRequest, User, Area } from "@/lib/types"
+import type { ChangeRequest, User, Area, DirectorApproval } from "@/lib/types"
 import { useUserContext } from "@/context/user-context"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group"
@@ -137,6 +137,11 @@ export function RequestForm() {
 
         const deadline = new Date();
         deadline.setDate(deadline.getDate() + 2); // 2 days deadline for admin review
+
+        const initialDirectorApprovals: DirectorApproval[] = DIRECTORATES.map(name => ({
+          directorateName: name,
+          status: "Pendente" as const,
+        }));
     
         const newRequestData: Omit<ChangeRequest, "id"> = {
             title: values.title,
@@ -159,7 +164,7 @@ export function RequestForm() {
             approvals: {
                 viability: [],
                 committee: [],
-                directors: DIRECTORATES.map((name) => ({ directorateName: name, status: "Pendente" as const })),
+                directors: initialDirectorApprovals,
             },
             workflow: values.workflow,
             impactedAreaIds: values.impactedAreaIds,
@@ -352,5 +357,3 @@ export function RequestForm() {
     </Form>
   )
 }
-
-    
