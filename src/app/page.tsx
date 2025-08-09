@@ -38,8 +38,9 @@ export default function Home() {
         <div className="flex flex-col items-center gap-3 mb-8">
             <AppLogo className="h-20 w-auto" />
             <h1 className="text-4xl font-bold tracking-tight text-foreground font-headline">
-              Controle de Mudanças
+              ChangeFlow
             </h1>
+            <p className="text-muted-foreground">Controle de Mudanças | Alvoar Lácteos</p>
         </div>
         <LoginForm />
       </div>

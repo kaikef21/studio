@@ -105,7 +105,7 @@ export function Header() {
               className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
             >
               <AppLogo className="h-6 w-6 transition-all group-hover:scale-110" />
-              <span className="sr-only">Controle de Mudanças</span>
+              <span className="sr-only">ChangeFlow - Alvoar Lácteos</span>
             </Link>
             {navItems.map((item) => (
                 <Link key={item.href} href={item.href} className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground">

@@ -6,7 +6,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { UserProvider } from '@/context/user-context';
 
 export const metadata: Metadata = {
-  title: 'Controle de Mudanças',
+  title: 'ChangeFlow | Alvoar Lácteos',
   description: 'Otimize seu processo de gerenciamento de solicitações de mudança.',
 };
 
