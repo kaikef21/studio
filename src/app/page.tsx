@@ -40,7 +40,7 @@ export default function Home() {
             <h1 className="text-4xl font-bold tracking-tight text-foreground font-headline">
               Alvoar Lácteos
             </h1>
-            <p className="text-muted-foreground">SGI</p>
+            <p className="text-muted-foreground">Controle de Mudanças | SGI</p>
         </div>
         <LoginForm />
       </div>
