@@ -143,6 +143,7 @@ export function UserManagement() {
     };
     
     const handleRoleChange = (role: UserRole) => {
+        // 'Solicitante' is a base role and cannot be removed
         if (role === 'Solicitante') return;
         
         const updatedRoles = newUserRoles.includes(role) 
@@ -179,6 +180,7 @@ export function UserManagement() {
                         <DialogContent className="sm:max-w-[480px]">
                             <DialogHeader>
                                 <DialogTitle>Adicionar Novo Usuário</DialogTitle>
+                                <DialogDescription>Preencha os dados para criar um novo acesso.</DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
