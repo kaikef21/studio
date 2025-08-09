@@ -1,4 +1,3 @@
 
 // Logo da Alvoar em formato Base64 para ser usada no relatório em PDF.
 export const alvoarLogoBase64 = `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAMAAACahl6sAAAAJ1BMVEX////AAD/qan/39//vr7/ycn/sLD/oKD/rq7/wMD/zMz/p6f/vLyUTsFDAAACIUlEQVR4nO3b226CMBQFUP//6UuDTcQ2TSsQd+E+STzP9/4YgRgZAAAAAAAAAAAAAAAAAAAAAADgP/Ap/tN/p6/qH5f6uT8V/w+j78T/YPgx/le8j/z/V/29Bq8GfzP+g/p/6r/V/+f+9/xf/T/sv+j/yf/X//v/P/8n/9//if/P/6//b//P/r//l/+H/5f/qf/z/5//q//r/7f/P//3/r//x//Z//3/7f+z/+f/sf+l/1f/R//P/qf+D/8v/x//t//H/7f/y/+b//v/V/+P/4P/v//v/+//7f/3/+P/tf9v/5//f/8P/wf/R/+3/1f/t/+X//v/4//f//v/7f/3/+P/7f/3/+P/9v/2//x//h/+P/4f/g/+H/5f/wf/9/9H//f/R//3/0f/t/9P/+f/t/8n/4f/g/+D/4P/w//l/+P/4P/g/+D/4P/g//r//f/r//f/r//f/9v/5f/t//L/9v/5f/t/8n/6f/B/+n/w//l/+D/4P/gf+L/wf/+/9H//f/R//3/0f/N/9H/zf/V/83/6f/d/+H/w//hf+L/4P/g/+D/4P/g/+D/wf/t//L/9v/5f+P/6f/p/+D/9P/g/+L/wf/g/+D/4P/gf+P/YPgn/y/9P/h/yP5v/o/+/eH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAwH/gD2jB1T+YvQZTAAAAAElFTkSuQmCC`;
-
