@@ -575,7 +575,7 @@ export default function RequestDetailPage() {
         // Basic Info Table
         autoTable(doc, {
             startY: 50,
-            head: [['Detalhes da Solicitação']],
+            head: [[{ content: 'Detalhes da Solicitação', colSpan: 2 }]],
             body: [
                 [{ content: 'Status', styles: { fontStyle: 'bold' } }, { content: request.status, styles: {} }],
                 [{ content: 'Solicitante', styles: { fontStyle: 'bold' } }, submittedByUser.name],
@@ -640,7 +640,7 @@ export default function RequestDetailPage() {
             });
     
             autoTable(doc, {
-                head: [[title]],
+                head: [[{ content: title, colSpan: 5 }]],
                 headStyles: subheadStyles,
                 styles: commonStyles,
             });
