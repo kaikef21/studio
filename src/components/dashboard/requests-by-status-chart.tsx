@@ -16,7 +16,7 @@ const COLORS = {
   'Aguardando Revisão': 'hsl(var(--chart-3))', // yellow
 };
 
-const statusTranslation = {
+const statusTranslation: Record<keyof typeof COLORS, string> = {
   'Aprovado': 'Aprovado',
   'Em andamento': 'Em andamento',
   'Rejeitado': 'Rejeitado',
@@ -46,10 +46,10 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
         config={chartConfig}
         className="mx-auto aspect-square w-full max-w-[300px]"
       >
-        <PieChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+        <PieChart>
           <ChartTooltip
             cursor={false}
-            content={<ChartTooltipContent hideLabel />}
+            content={<ChartTooltipContent />}
           />
           <Pie
             data={chartData}
@@ -58,32 +58,7 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
             innerRadius={60}
             strokeWidth={5}
             labelLine={false}
-            label={({
-              cx,
-              cy,
-              midAngle,
-              innerRadius,
-              outerRadius,
-              value,
-              index,
-            }) => {
-              const RADIAN = Math.PI / 180
-              const radius = innerRadius + (outerRadius - innerRadius) * 0.5 + 20
-              const x = cx + radius * Math.cos(-midAngle * RADIAN)
-              const y = cy + radius * Math.sin(-midAngle * RADIAN)
-
-              return (
-                <text
-                  x={x}
-                  y={y}
-                  className="fill-muted-foreground text-xs"
-                  textAnchor={x > cx ? "start" : "end"}
-                  dominantBaseline="central"
-                >
-                  {`${chartData[index].name} (${value})`}
-                </text>
-              )
-            }}
+            label={false}
           >
              {chartData.map((entry) => (
               <Cell key={`cell-${entry.name}`} fill={entry.fill} />
