@@ -83,7 +83,7 @@ export default function ReportsPage() {
     }, [fetchReportData]);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-6">
             <div>
                 <h1 className="text-3xl font-bold tracking-tight">Relatórios e Análises</h1>
                 <p className="text-muted-foreground">Análise visual do sistema de controle de mudanças.</p>

@@ -42,7 +42,7 @@ export function RequestsByUnitChart({ requests, units }: RequestsByUnitChartProp
             tickMargin={10}
             axisLine={false}
             className="text-xs"
-            width={100} // Adjust width to prevent label cropping
+            width={120} // Adjust width to prevent label cropping
             interval={0} // Ensure all labels are shown
           />
           <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
