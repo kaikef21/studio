@@ -46,7 +46,7 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
         config={chartConfig}
         className="mx-auto aspect-square w-full max-w-[300px]"
       >
-        <PieChart>
+        <PieChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
           <ChartTooltip
             cursor={false}
             content={<ChartTooltipContent hideLabel />}
@@ -68,7 +68,6 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
               index,
             }) => {
               const RADIAN = Math.PI / 180
-              // Adjust the radius to bring the labels closer to the pie chart
               const radius = innerRadius + (outerRadius - innerRadius) * 0.5 + 20
               const x = cx + radius * Math.cos(-midAngle * RADIAN)
               const y = cy + radius * Math.sin(-midAngle * RADIAN)
