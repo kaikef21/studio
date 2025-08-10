@@ -24,7 +24,9 @@ const statusTranslation: Record<keyof typeof COLORS, string> = {
 }
 
 export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) {
-  const statusCounts = requests.reduce((acc, req) => {
+  const filteredRequests = requests.filter(req => req.status !== 'Aguardando Revisão');
+  
+  const statusCounts = filteredRequests.reduce((acc, req) => {
     acc[req.status] = (acc[req.status] || 0) + 1;
     return acc;
   }, {} as Record<ChangeRequest['status'], number>);
