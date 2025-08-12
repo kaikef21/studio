@@ -123,7 +123,6 @@ export default function AllRequestsPage() {
             </SelectTrigger>
             <SelectContent>
                 <SelectItem value="all">Todos os Status</SelectItem>
-                <SelectItem value="Aguardando Revisão">Aguardando Revisão</SelectItem>
                 <SelectItem value="Em andamento">Em andamento</SelectItem>
                 <SelectItem value="Aprovado">Aprovado</SelectItem>
                 <SelectItem value="Rejeitado">Rejeitado</SelectItem>
@@ -185,7 +184,7 @@ export default function AllRequestsPage() {
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <RequestsTable requests={filteredRequests} showIdColumn={false} />
+            <RequestsTable requests={filteredRequests} />
           )}
         </CardContent>
       </Card>
