@@ -23,8 +23,8 @@ const statusTranslation: Record<keyof typeof COLORS, string> = {
 
 export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) {
   const statusCounts = requests.reduce((acc, req) => {
-    if (req.status !== 'Aguardando Revisão') {
-        acc[req.status] = (acc[req.status] || 0) + 1;
+    if (!req.status.startsWith('Aguardando Revisão')) {
+      acc[req.status] = (acc[req.status] || 0) + 1;
     }
     return acc;
   }, {} as Record<ChangeRequest['status'], number>);

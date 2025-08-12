@@ -3,15 +3,16 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { db, auth } from "@/lib/firebase";
-import { collection, getDocs, setDoc, doc, query } from "firebase/firestore";
+import { collection, getDocs, setDoc, doc, query, deleteDoc } from "firebase/firestore";
 import { createUserWithEmailAndPassword, AuthErrorCodes } from "firebase/auth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, PlusCircle } from "lucide-react";
+import { Loader2, PlusCircle, Trash2 } from "lucide-react";
 import type { User, UserRole, Area, DirectorateName } from "@/lib/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -141,6 +142,19 @@ export function UserManagement() {
             setIsCreatingUser(false);
         }
     };
+
+    const handleDeleteUser = async (userId: string) => {
+        // Note: This only deletes the Firestore record. For full deletion,
+        // you would need a backend function to delete the Firebase Auth user.
+        try {
+            await deleteDoc(doc(db, "users", userId));
+            setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+            toast({ title: "Usuário Excluído", description: "O perfil do usuário foi removido do banco de dados." });
+        } catch (error) {
+            console.error("Erro ao excluir usuário: ", error);
+            toast({ variant: "destructive", title: "Erro ao Excluir", description: "Não foi possível remover o perfil do usuário." });
+        }
+    };
     
     const handleRoleChange = (role: UserRole) => {
         // 'Solicitante' is a base role and cannot be removed
@@ -262,6 +276,7 @@ export function UserManagement() {
                                     <TableHead>Sede</TableHead>
                                     <TableHead>Área</TableHead>
                                     <TableHead>Perfis</TableHead>
+                                    <TableHead className="text-right">Ações</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -281,6 +296,30 @@ export function UserManagement() {
                                                 ))}
                                             </div>
                                         </TableCell>
+                                        <TableCell className="text-right">
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon">
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                        <span className="sr-only">Excluir Usuário</span>
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Esta ação não pode ser desfeita. Isso removerá o perfil do usuário do banco de dados, mas não excluirá a conta de autenticação.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">
+                                                            Excluir
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
@@ -291,3 +330,5 @@ export function UserManagement() {
         </Card>
     );
 }
+
+    

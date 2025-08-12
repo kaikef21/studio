@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download, MessageSquare, Hash } from "lucide-react";
+import { Calendar, CheckCircle, XCircle, Clock, GanttChartSquare, Building, AlertTriangle, Loader2, Pencil, Download, MessageSquare, Hash, Trash2 } from "lucide-react";
 import { RequestTimeline } from "@/components/requests/request-timeline";
 import { AreaApprovalCard } from "@/components/requests/area-approval-card";
 import { cn } from "@/lib/utils";
@@ -25,13 +25,14 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useUserContext } from "@/context/user-context";
 import { useToast } from "@/hooks/use-toast";
-import { doc, getDoc, updateDoc, arrayUnion, getDocs, collection } from "firebase/firestore";
+import { doc, getDoc, updateDoc, arrayUnion, getDocs, collection, deleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { alvoarLogoBase64 } from "@/lib/logo";
 import { RequestComments } from "@/components/requests/request-comments";
 import { v4 as uuidv4 } from 'uuid';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 
 const statusColorMap: Record<ChangeRequestStatus, string> = {
@@ -526,6 +527,18 @@ export default function RequestDetailPage() {
       setRequest(updatedRequest);
   }
 
+  const handleDeleteRequest = async () => {
+    if (!request) return;
+    try {
+        await deleteDoc(doc(db, "changeRequests", request.id));
+        toast({ title: "Solicitação Excluída", description: "A solicitação foi removida com sucesso." });
+        router.push("/dashboard/requests");
+    } catch (error) {
+        console.error("Erro ao excluir solicitação:", error);
+        toast({ variant: "destructive", title: "Erro", description: "Não foi possível excluir a solicitação." });
+    }
+  }
+
   const handleAddComment = async (comment: string) => {
       if (!request || !currentUser) return;
       
@@ -744,6 +757,8 @@ export default function RequestDetailPage() {
       }
   }
 
+  const canEditOrDelete = (currentUser?.roles.includes('SGI/Admin') || currentUser?.id === request.submittedById) && (request.status === 'Aguardando Revisão');
+
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-6">
@@ -771,11 +786,32 @@ export default function RequestDetailPage() {
                   </Badge>
                 </div>
               </div>
-              <div className="flex flex-col items-end gap-2">
-                {!isEditing && currentUser?.id === request.submittedById && (
+              <div className="flex items-center gap-2">
+                {canEditOrDelete && !isEditing && (
                     <Button variant="outline" size="sm" onClick={handleEditToggle}>
-                        <Pencil className="mr-2 h-4 w-4" /> Editar Solicitação
+                        <Pencil className="mr-2 h-4 w-4" /> Editar
                     </Button>
+                )}
+                {canEditOrDelete && (
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                           <Button variant="destructive" size="sm">
+                                <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                            <AlertDialogDescription>Essa ação não pode ser desfeita. Isso irá excluir permanentemente a solicitação.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleDeleteRequest} className="bg-destructive hover:bg-destructive/90">
+                                Excluir Solicitação
+                            </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 )}
               </div>
             </div>
@@ -898,4 +934,5 @@ export default function RequestDetailPage() {
     </div>
   );
 }
+
     
