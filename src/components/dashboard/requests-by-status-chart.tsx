@@ -51,7 +51,7 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
         <PieChart>
           <ChartTooltip
             cursor={false}
-            content={<ChartTooltipContent />}
+            content={<ChartTooltipContent hideLabel />}
           />
           <Pie
             data={chartData}
@@ -59,8 +59,6 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
             nameKey="name"
             innerRadius={60}
             strokeWidth={5}
-            labelLine={false}
-            label={false}
           >
              {chartData.map((entry) => (
               <Cell key={`cell-${entry.name}`} fill={entry.fill} />
@@ -75,3 +73,4 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
     </div>
   );
 }
+
