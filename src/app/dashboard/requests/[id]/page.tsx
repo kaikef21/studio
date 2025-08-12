@@ -757,7 +757,8 @@ export default function RequestDetailPage() {
       }
   }
 
-  const canEditOrDelete = (currentUser?.roles.includes('SGI/Admin') || currentUser?.id === request.submittedById) && (request.status === 'Aguardando Revisão');
+  const canEdit = (currentUser?.roles.includes('SGI/Admin') || currentUser?.id === request.submittedById) && (request.status === 'Aguardando Revisão');
+  const canDelete = currentUser?.roles.includes('SGI/Admin') || (currentUser?.id === request.submittedById && request.status === 'Aguardando Revisão');
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -787,12 +788,12 @@ export default function RequestDetailPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                {canEditOrDelete && !isEditing && (
+                {canEdit && !isEditing && (
                     <Button variant="outline" size="sm" onClick={handleEditToggle}>
                         <Pencil className="mr-2 h-4 w-4" /> Editar
                     </Button>
                 )}
-                {canEditOrDelete && (
+                {canDelete && (
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                            <Button variant="destructive" size="sm">
@@ -934,5 +935,3 @@ export default function RequestDetailPage() {
     </div>
   );
 }
-
-    
