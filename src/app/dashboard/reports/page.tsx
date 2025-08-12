@@ -48,8 +48,12 @@ export default function ReportsPage() {
                 getDocs(reqQuery),
                 getDocs(unitsCollection)
             ]);
+            
+            // Filter out 'Aguardando Revisão' status from all report calculations
+            const allRequests = requestsSnapshot.docs
+                .map(doc => ({ id: doc.id, ...doc.data() } as ChangeRequest))
+                .filter(req => req.status !== 'Aguardando Revisão');
 
-            const allRequests = requestsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChangeRequest));
             const allUnits = unitsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Unit));
             
             // Calculate average approval time
