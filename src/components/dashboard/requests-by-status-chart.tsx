@@ -13,21 +13,19 @@ const COLORS = {
   'Aprovado': 'hsl(var(--chart-2))', // green
   'Em andamento': 'hsl(var(--chart-1))', // blue
   'Rejeitado': 'hsl(var(--chart-5))', // red
-  'Aguardando Revisão': 'hsl(var(--chart-3))', // yellow
 };
 
 const statusTranslation: Record<keyof typeof COLORS, string> = {
   'Aprovado': 'Aprovado',
   'Em andamento': 'Em andamento',
   'Rejeitado': 'Rejeitado',
-  'Aguardando Revisão': 'Revisão Pendente',
 }
 
 export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) {
-  const filteredRequests = requests.filter(req => req.status !== 'Aguardando Revisão');
-  
-  const statusCounts = filteredRequests.reduce((acc, req) => {
-    acc[req.status] = (acc[req.status] || 0) + 1;
+  const statusCounts = requests.reduce((acc, req) => {
+    if (req.status !== 'Aguardando Revisão') {
+        acc[req.status] = (acc[req.status] || 0) + 1;
+    }
     return acc;
   }, {} as Record<ChangeRequest['status'], number>);
 
@@ -73,4 +71,3 @@ export function RequestsByStatusChart({ requests }: RequestsByStatusChartProps) 
     </div>
   );
 }
-
