@@ -78,6 +78,10 @@ export default function AllRequestsPage() {
     };
 
     return requests.filter(request => {
+      if (request.status === 'Aguardando Revisão') {
+        return false;
+      }
+      
       const statusMatch = statusFilter === 'all' || request.status === statusFilter;
       const unitMatch = unitFilter === 'all' || request.unit === unitFilter;
 
